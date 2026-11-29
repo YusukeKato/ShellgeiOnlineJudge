@@ -133,10 +133,8 @@ URLにコマンドは保存せず、共有URLを開いただけで提出を実�
 lintにはESLint flat configを使用します。TypeScriptは`typescript-eslint`の対応範囲に合わせて
 6.0系を使用し、`tsconfig.json`の`paths`は設定ファイルからの相対pathで指定します。
 TypeScriptを更新する場合はlint側のpeer dependencyも確認してください。
-Vitest 5では、`setupTests.js`でjest-domの公開matcherを`expect.extend`へ登録し、
-`vitest.d.ts`で`Matchers<R, T>`を拡張しています。jest-dom 7.0.1の`/vitest` entryは
-旧`Assertion`型を宣言して衝突するため使用しません。同期・非同期の戻り値の型と
-一致・不一致時の動作は`matchers.test.ts`で確認します。
+DOM matcherは、`setupTests.js`でjest-domのVitest用エントリーポイントを読み込んで登録します。
+同期・非同期の戻り値の型と、一致・不一致時の動作は`matchers.test.ts`で確認します。
 jest-domの連携方法を更新するときも、型検査を省略せずこの契約を維持してください。
 
 minimatchは開発検査用の間接依存です。修正版への限定overrideを
