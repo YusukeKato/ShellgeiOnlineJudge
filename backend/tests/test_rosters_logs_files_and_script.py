@@ -1,5 +1,6 @@
 """公開入力から、シェルの回答例とは独立に想定出力を求める。"""
 
+from fractions import Fraction
 from pathlib import Path
 
 from soj_shared.problem_repository import build_problem_repository
@@ -89,3 +90,19 @@ def test_duplex_scan_reading_order() -> None:
     )
     for statement in (record.definition.statement.ja, record.definition.statement.en):
         assert backs in statement
+
+
+def test_numfmt_public_example() -> None:
+    """接尾辞を分けて容量を分数で換算し、公開例の全行が順序・重複を含めて一致することを確認する。"""
+    repo = build_problem_repository(
+        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
+    )
+    record = repo.require("PRACTICE-numfmt-01")
+    sizes = []
+    for label in record.input_text.splitlines():
+        number = label.removesuffix("Ki").removesuffix("K")
+        multiplier = {"": 1, "K": 1000, "Ki": 1024}[label[len(number) :]]
+        size = Fraction(number) * multiplier
+        assert size.denominator == 1
+        sizes.append(str(size))
+    assert record.expected_output == "\n".join(sizes) + "\n"

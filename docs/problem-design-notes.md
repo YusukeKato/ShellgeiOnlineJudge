@@ -128,6 +128,7 @@
 | [PRACTICE-grep-04](#note-practice-grep-04) | grep 4 |
 | [PRACTICE-join-01](#note-practice-join-01) | join 1 |
 | [PRACTICE-ln-01](#note-practice-ln-01) | ln 1 |
+| [PRACTICE-numfmt-01](#note-practice-numfmt-01) | numfmt 1 |
 | [PRACTICE-od-01](#note-practice-od-01) | od 1 |
 | [PRACTICE-paste-01](#note-practice-paste-01) | paste 1 |
 | [PRACTICE-pr-01](#note-practice-pr-01) | pr 1 |
@@ -1333,6 +1334,15 @@ Compose統合6テストでは全114問の参照解答・判定・DB保存を確�
 2026-10-07に問題data・実装が上記検証時と同一であることを確認し、同じbuild済みimageで
 新問2問を日英それぞれ1440px・320pxの実UIから提出した。
 8件の正解判定・DB保存と8画面の目視確認を完了した。実機iOS/Androidは未検証。
+
+<a id="note-practice-numfmt-01"></a>
+
+## PRACTICE-numfmt-01：numfmt 1
+
+[問題データ](../problems/v3/PRACTICE-numfmt-01.yaml)
+
+初級の練習。1K と 1Ki を並べて10進と2進の倍率を読み分ける。回答例は `numfmt --from=auto` で行ごとに接尾辞を解釈する。awk でも末尾が Ki、K、それ以外の順に判定し、それぞれ 1024、1000、1 を掛けて解ける。
+「sort 4」が表記を保って並べ替えるのに対し、ここでは順序と重複を保って単位をそろえる。公開例には接尾辞なし、小数、0、重複を含み、1.5Ki は 1024 + 512、1.5K は 1000 + 500 で検算できる。
 
 <a id="note-practice-od-01"></a>
 

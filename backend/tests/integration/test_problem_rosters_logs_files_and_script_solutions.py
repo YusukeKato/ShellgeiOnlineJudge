@@ -26,6 +26,13 @@ pytestmark = [
     ("problem_id", "alternative", "mistake", "setup", "expected"),
     [
         (
+            "PRACTICE-numfmt-01",
+            "awk '/Ki$/ {print ($0+0)*1024; next} /K$/ {print ($0+0)*1000; next} {print $0+0}' input.txt",
+            "awk '/Ki?$/ {print ($0+0)*1024; next} {print $0+0}' input.txt",
+            ": > input.txt",
+            "",
+        ),
+        (
             "STANDARD-00000076",
             "awk 'FILENAME==ARGV[1] {b[++n]=$0; next} {print; print b[n--]}' backs.txt input.txt",
             r"paste -d '\n' input.txt backs.txt",
