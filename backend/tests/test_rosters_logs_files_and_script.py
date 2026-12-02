@@ -1,5 +1,6 @@
 """公開入力から、シェルの回答例とは独立に想定出力を求める。"""
 
+from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
@@ -106,3 +107,16 @@ def test_numfmt_public_example() -> None:
         assert size.denominator == 1
         sizes.append(str(size))
     assert record.expected_output == "\n".join(sizes) + "\n"
+
+
+def test_date_public_example() -> None:
+    """年末の日付が翌年の週に、年始の日付が前年の週に入る公開例をPythonのISO暦で照合する。"""
+    repo = build_problem_repository(
+        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
+    )
+    record = repo.require("PRACTICE-date-01")
+    expected = []
+    for line in record.input_text.splitlines():
+        year, week, weekday = date.fromisoformat(line).isocalendar()
+        expected.append(f"{year:04d}-W{week:02d}-{weekday}\n")
+    assert record.expected_output == "".join(expected)

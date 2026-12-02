@@ -112,6 +112,7 @@
 | [PRACTICE-comm-01](#note-practice-comm-01) | comm 1 |
 | [PRACTICE-csplit-01](#note-practice-csplit-01) | csplit 1 |
 | [PRACTICE-cut-01](#note-practice-cut-01) | cut 1 |
+| [PRACTICE-date-01](#note-practice-date-01) | date 1 |
 | [PRACTICE-dirname-01](#note-practice-dirname-01) | dirname 1 |
 | [PRACTICE-echo-01](#note-practice-echo-01) | echo 1 |
 | [PRACTICE-echo-02](#note-practice-echo-02) | echo 2 |
@@ -1868,6 +1869,15 @@ symlinkを展開しない挙動を確認する。全問題回帰と日英大小�
   STANDARD-00000044は内容に特定文字列を含むfileの探索、本問は列挙したfile間の同一性による分類。
   PRACTICE-sha256sum-01の文字列digest表示から、複数fileの分類・表示順の復元へ進む。
   改番前の同番号との照合は[ID対応表](../problems/README.md#通常問題のid)と配備時点を併用する。
+
+<a id="note-practice-date-01"></a>
+
+## PRACTICE-date-01：date 1
+
+[問題データ](../problems/v3/PRACTICE-date-01.yaml)
+
+初級後半の練習。週報の日付ラベルには、その週の木曜日が属する年を使う。GNU date の `-f` で日付を順に読み、`%G-W%V-%u` で出力する。別解は xargs で各日付を date の `-d` に渡す。
+「日記の並べ替え」は作業日の前後関係を扱う。ここでは12月30日が翌年の第1週に、1月1日が前年の第53週に入る例を並べ、暦年の `%Y` を使う誤答を区別する。
 
 <a id="note-practice-dirname-01"></a>
 

@@ -26,6 +26,13 @@ pytestmark = [
     ("problem_id", "alternative", "mistake", "setup", "expected"),
     [
         (
+            "PRACTICE-date-01",
+            "xargs -I@ date -u -d @ '+%G-W%V-%u' < input.txt",
+            "date -u -f input.txt '+%Y-W%V-%u'",
+            r"printf '2024-02-29\n2016-01-03\n2024-02-29\n' > input.txt",
+            "2024-W09-4\n2015-W53-7\n2024-W09-4\n",
+        ),
+        (
             "PRACTICE-numfmt-01",
             "awk '/Ki$/ {print ($0+0)*1024; next} /K$/ {print ($0+0)*1000; next} {print $0+0}' input.txt",
             "awk '/Ki?$/ {print ($0+0)*1024; next} {print $0+0}' input.txt",
