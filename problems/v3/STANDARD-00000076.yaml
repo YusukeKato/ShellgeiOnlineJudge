@@ -1,0 +1,52 @@
+schema_version: 3
+id: STANDARD-00000076
+category: STANDARD
+title:
+  ja: 両面スキャンの読み順を戻す
+  en: Restore the Reading Order of Scanned Pages
+statement:
+  ja: |
+    3枚の両面原稿をスキャンしました。表面は1枚目から3枚目へ、裏面は3枚目から1枚目へスキャンしています。
+    input.txt には表面の見出しが、backs.txt には裏面の見出しが、それぞれスキャンした順に1行ずつ入っています。
+
+    1枚目の表、1枚目の裏、2枚目の表、2枚目の裏……の順に、見出しを1行ずつ出力してください。見出しに含まれる空白も、繰り返し現れる見出しもそのまま残してください。
+
+    backs.txt の内容は次のとおりです。
+    Index
+    Notes
+    Fares
+  en: |
+    Three double-sided sheets were scanned. The fronts were scanned from the first sheet to the last, and the backs from the last sheet to the first.
+    input.txt lists the front headings and backs.txt lists the back headings, one heading per line in scan order.
+
+    Print one heading per line in reading order: the front of the first sheet, its back, the front of the second sheet, its back, and so on. Preserve spaces and repeated headings.
+
+    The file backs.txt contains:
+    Index
+    Notes
+    Fares
+reference_solution: tac backs.txt | paste -d '\n' input.txt -
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      North gate
+      Map
+      Notes
+  - path: backs.txt
+    content: |
+      Index
+      Notes
+      Fares
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    North gate
+    Fares
+    Map
+    Notes
+    Notes
+    Index

@@ -26,6 +26,13 @@ pytestmark = [
     ("problem_id", "alternative", "mistake", "setup", "expected"),
     [
         (
+            "STANDARD-00000076",
+            "awk 'FILENAME==ARGV[1] {b[++n]=$0; next} {print; print b[n--]}' backs.txt input.txt",
+            r"paste -d '\n' input.txt backs.txt",
+            ": > input.txt && : > backs.txt",
+            "",
+        ),
+        (
             "PRACTICE-umask-01",
             "read -r mask < input.txt && printf 'memo.txt %03o\\narchive %03o\\n' "
             '"$((0666 & ~8#$mask))" "$((0777 & ~8#$mask))"',

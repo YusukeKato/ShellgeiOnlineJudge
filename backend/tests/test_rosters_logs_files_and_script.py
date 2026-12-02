@@ -72,3 +72,20 @@ def test_umask_public_example() -> None:
     assert record.input_text == "027\n"
     # 手計算した rw-r----- と rwxr-x--- を、公開する8進表記と照合する。
     assert record.expected_output == "memo.txt 640\narchive 750\n"
+
+
+def test_duplex_scan_reading_order() -> None:
+    """紙ごとの表裏から公開入力と想定出力を照合し、裏面の内容が日英の問題文で読めることを確認する。"""
+    repo = build_problem_repository(
+        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
+    )
+    record = repo.require("STANDARD-00000076")
+    sheets = [("North gate", "Fares"), ("Map", "Notes"), ("Notes", "Index")]
+    backs = "".join(back + "\n" for _, back in reversed(sheets))
+    assert record.input_text == "".join(front + "\n" for front, _ in sheets)
+    assert dict(record.fixtures)["backs.txt"] == backs
+    assert record.expected_output == "".join(
+        f"{front}\n{back}\n" for front, back in sheets
+    )
+    for statement in (record.definition.statement.ja, record.definition.statement.en):
+        assert backs in statement
