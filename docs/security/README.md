@@ -56,6 +56,9 @@ git diff e52b19b780fef0af5a5676c4613707e6127eae7e
 
 ## Current security status
 
+- [12月5日の依存更新とCI復旧](./dependency-remediation-history.md#2026-12-05の依存更新とci復旧)
+- [提出用UbuntuのOpenSSL・TIFF・util-linux更新](./dependency-remediation-history.md#2026-12-03の提出用ubuntu更新)
+- [定期CIの失敗原因と依存更新後のローカル検証](./dependency-remediation-history.md#2026-12-02のsupply-chain-ci修正)
 - [frontend・提出用UbuntuのExpat更新](./dependency-remediation-history.md#2026-11-26のexpat更新)
 - [本番4イメージのzstd更新とUbuntu版の追跡](./dependency-remediation-history.md#2026-11-25のzstd更新)
 - [frontendのnginx更新](./dependency-remediation-history.md#2026-11-24のnginx更新)

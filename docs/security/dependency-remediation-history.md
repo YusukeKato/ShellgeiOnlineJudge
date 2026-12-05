@@ -9,6 +9,9 @@
 
 ## 記録の目次
 
+- [2026-12-05 依存更新とCI復旧](#2026-12-05の依存更新とci復旧)
+- [2026-12-03 提出用Ubuntuの更新](#2026-12-03の提出用ubuntu更新)
+- [2026-12-02: Supply Chain CIの修正](#2026-12-02のsupply-chain-ci修正)
 - [2026-11-26: Expat更新](#2026-11-26のexpat更新)
 - [2026-11-25: zstd更新](#2026-11-25のzstd更新)
 - [2026-11-24: frontendのnginx更新](#2026-11-24のnginx更新)
@@ -40,6 +43,29 @@
 - [依存・imageの是正記録](#soj-022依存imageの是正記録)
 
 ## SOJ-022の現在の停止対象
+
+### 2026-12-05の依存更新とCI復旧
+
+Dependabot PR #279〜#288 の10件で、提出用Ubuntuの古いCAパッケージを取得できず、依存スキャンも ESLint が使う cross-spawn 7.0.6 で停止した。CIの定義と除外条件は維持し、各PRの更新を同じ候補で検査した。
+
+12月5日の再照合では [cross-spawn](https://github.com/advisories/GHSA-w3gc-668g-rf8f) と [minimatch](https://github.com/advisories/GHSA-3924-r96c-gp9w) に追加の修正があり、frontend の開発依存をそれぞれ 7.1.2、11.0.10 に更新した。backend・runner は [Debian DSA-6682-1](https://www.debian.org/security/2026/dsa-6682) に対応する OpenSSL と provider を 3.5.10-1~deb13u1 に固定し、実イメージでパッケージ版と Python が読み込むライブラリを検査する。EC2ホストは対象外。
+
+12月5日06:20 UTC構築のGrype DBで、候補のlock依存と本番用5イメージを再検査した。各対象で例外適用前のCI停止対象は0件だった。DBの既存ボリュームを使った更新・切り戻しもrootless環境で確認した。
+
+### 2026-12-03の提出用Ubuntu更新
+
+本番の基準commitは `d9881e8`。提出用イメージのOpenSSLとutil-linuxをUbuntuの[USN-9466-1](https://ubuntu.com/security/notices/USN-9466-1)と[USN-9444-1](https://ubuntu.com/security/notices/USN-9444-1)の修正版に更新した。libtiff6には[UbuntuのTIFF修正](https://changelogs.ubuntu.com/changelogs/pool/main/t/tiff/tiff_4.5.1+git230720-4ubuntu2.7/changelog)を適用した。イメージ内の3パッケージを `dpkg` の版比較で検査する。
+
+rootless Dockerでビルドした候補イメージ `098bc66d8247` のSBOMで3件の版を確認した。12月3日06:27 UTC構築のGrype DBによるこのイメージの照合では、例外適用前のCI停止対象は0件だった。EC2ホストと本番配備はこの検査の対象外。
+
+### 2026-12-02のSupply Chain CI修正
+
+`d9881e8` の[定期CI](https://github.com/YusukeKato/ShellgeiOnlineJudge/actions/runs/46845756884)は、frontendの開発依存 `cross-spawn@7.0.6` の検出と、sandboxのビルド時に固定版のUbuntu CAパッケージを取得できず停止した。
+ESLintが許容する範囲で [cross-spawnを7.1.0に更新](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)し、sandboxのCAとExpat、frontend・DBのOpenSSLを各ディストリビューションが配布する版に更新した。
+
+ビルド復旧後の再スキャンで、frontend・DBに残ったBusyBox由来の3パッケージに `CVE-2026-140044` が検出された。両イメージで `busybox`、`busybox-binsh`、`ssl_client` を `1.37.0-r32` に固定し、実イメージで3パッケージの下限を検査する。
+
+この差分のローカル検証では、rootless Dockerでビルドした本番用5イメージとlock依存を、2026-12-02 06:27 UTC構築のGrype DBで照合した。各対象とも例外適用前のCI停止対象は0件だった。PostgreSQLの既存ボリュームで更新・切り戻し後の読み書きを確認した。
 
 ### 2026-11-26のExpat更新
 
