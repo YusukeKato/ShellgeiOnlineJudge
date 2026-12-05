@@ -203,85 +203,85 @@
   resolved "https://registry.yarnpkg.com/@eslint-community/regexpp/-/regexpp-4.12.2.tgz#bccdf615bcf7b6e8db830ec0b8d21c9a25de597b"
   integrity sha512-EriSTlt5OC9/7SXkRSCAhfSxxoSUgBm33OH+IkwbdpgoqsSsUg7y3uh+IICI/Qg4BBWr3U2i39RpmycbxMq4ew==
 
-"@eslint-react/ast@5.30.6":
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/@eslint-react/ast/-/ast-5.30.6.tgz#3631554a0989474ca5bee6c418e9e00667738512"
-  integrity sha512-jqzHGh4L3zgSGLTZrLo9oFHdE5xZRyXq/9QfgLEip4BbNqCQrSlGeoGUccltcStmoeaI7L6vukoY1z1zdIs6Aw==
+"@eslint-react/ast@5.30.7":
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/@eslint-react/ast/-/ast-5.30.7.tgz#dda02b9dc8eb3b7c0e6318e19896bedf2fc32508"
+  integrity sha512-RD/NBYey+m+dvfQXYpyyGvbrU6KlFDCUDwb4+oV2RFI/NXnGms+MtGnX3AFDG8fAglDscZUQDdXFxOISPjCi+Q==
   dependencies:
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
-    "@typescript-eslint/visitor-keys" "^8.73.0"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
+    "@typescript-eslint/visitor-keys" "^8.74.0"
 
-"@eslint-react/core@5.30.6":
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/@eslint-react/core/-/core-5.30.6.tgz#81e38bc9a2b73665728c1f04bbadabc9b1b0ab91"
-  integrity sha512-hzdYHa1klqh92pEOih0fOi2BNQ33XNkVCQXaVs1nyIV369uwvZffSNO1fd/wjrJ6smW3n4FBwTb2qfXs2cANkA==
+"@eslint-react/core@5.30.7":
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/@eslint-react/core/-/core-5.30.7.tgz#766d6b5171d2c047a11325d44cbd360ed945ff18"
+  integrity sha512-zf1QI5H7D0f/QQNsfbj2h8o+azemQCWj9hWEng9ut6odUQBdR6pHWEGiYxhAZNodZLnOujS71k53meoYmY3GqA==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@eslint-react/jsx" "5.30.6"
-    "@eslint-react/shared" "5.30.6"
-    "@eslint-react/var" "5.30.6"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@eslint-react/jsx" "5.30.7"
+    "@eslint-react/shared" "5.30.7"
+    "@eslint-react/var" "5.30.7"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
     ts-pattern "^5.9.2"
 
-"@eslint-react/eslint-plugin@^5.30.6":
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/@eslint-react/eslint-plugin/-/eslint-plugin-5.30.6.tgz#b251bb989edebe64338d6c3ba1c430c4fd202320"
-  integrity sha512-wBXMMHYmb6m5rdiwS6wEChcCwRLPTqZOxs/hdgHcas4Egu/2UOOKUYArA+Nf7Em3wvySmiNKhc0Pho+CWeB+/A==
+"@eslint-react/eslint-plugin@^5.30.7":
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/@eslint-react/eslint-plugin/-/eslint-plugin-5.30.7.tgz#2337c34722c1245369a18f4b455fe4e43aea85fa"
+  integrity sha512-B96/FAYdcO7RZkyShEtzUJ3EhIEi3NHc36MCVXSiongpRKgyhBjvWBJWi5D5e8ptLTeg12LnJkz3wYiIbOspGw==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@eslint-react/shared" "5.30.6"
-    "@typescript-eslint/scope-manager" "^8.73.0"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
-    eslint-plugin-react-dom "5.30.6"
-    eslint-plugin-react-jsx "5.30.6"
-    eslint-plugin-react-naming-convention "5.30.6"
-    eslint-plugin-react-rsc "5.30.6"
-    eslint-plugin-react-web-api "5.30.6"
-    eslint-plugin-react-x "5.30.6"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@eslint-react/shared" "5.30.7"
+    "@typescript-eslint/scope-manager" "^8.74.0"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
+    eslint-plugin-react-dom "5.30.7"
+    eslint-plugin-react-jsx "5.30.7"
+    eslint-plugin-react-naming-convention "5.30.7"
+    eslint-plugin-react-rsc "5.30.7"
+    eslint-plugin-react-web-api "5.30.7"
+    eslint-plugin-react-x "5.30.7"
 
-"@eslint-react/eslint@5.30.6":
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/@eslint-react/eslint/-/eslint-5.30.6.tgz#c459fa2c6cd54cad8899904baf6916320d3d0880"
-  integrity sha512-I6or8tsYiDDtFZLeUynJgcIOYI4Y9DCtYpFIQeixrdmW+hnsJGaPg1hY3Kft9mtB7YTUPIAZnlNuKh686qrhtQ==
+"@eslint-react/eslint@5.30.7":
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/@eslint-react/eslint/-/eslint-5.30.7.tgz#729ca3d5a64336c8d1bb0ce4e7522fcd4d9afa12"
+  integrity sha512-PiRf4pkUkt97lJ4gKbQa294s0wek7hNifNBM5/3mOfrQCiUQDHicrPMt2epJ/vh+T5nCoqRhdW28EfbHwSbpdg==
   dependencies:
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
 
-"@eslint-react/jsx@5.30.6":
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/@eslint-react/jsx/-/jsx-5.30.6.tgz#c63daccf55bf4e3026c908e75ecc6bbefc04eb36"
-  integrity sha512-CsX90CnzKJ/Fg9fVycJdQeqYiM4dKXJJxXjgHstmB/MkpjBYpz1UCnrq2j46UdxaIB6X5YcVPOK7OGbrL8ZV+A==
+"@eslint-react/jsx@5.30.7":
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/@eslint-react/jsx/-/jsx-5.30.7.tgz#0e5606580dfa9c14d6019798da18e3cb14eeb0f4"
+  integrity sha512-5jOegfycF7/R2Hr7h/si6UvpLEjp7xnzhYsvVgg4+50y1W68gxiI3OXtHdxYsmBkS1DNuGr0tCg2bxNVOw2f2A==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
 
-"@eslint-react/shared@5.30.6":
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/@eslint-react/shared/-/shared-5.30.6.tgz#fe4ec5836069081b87368b2cd58bd6b36a47cbc1"
-  integrity sha512-4p75NUIxfn2ItJEh8dqrjA69ZjemHU1afUFtlAiFz8qYmKPLMUkBDKRatuN6Zd429BE/7v6djJOMuQm8t/tw1w==
+"@eslint-react/shared@5.30.7":
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/@eslint-react/shared/-/shared-5.30.7.tgz#622a544cc30fb1f34bfce2b26793efcd83e127c5"
+  integrity sha512-L9iaxvXIkik26+W0aI43jT235Jrqp6MHqTRZMfToW8DYsrSlzYGlfFaDAbrIW4AV2HjL00IlGy9KE1hCNykY9g==
   dependencies:
-    "@eslint-react/eslint" "5.30.6"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/eslint" "5.30.7"
+    "@typescript-eslint/utils" "^8.74.0"
     ts-pattern "^5.9.2"
     zod "^4.6.7"
 
-"@eslint-react/var@5.30.6":
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/@eslint-react/var/-/var-5.30.6.tgz#3d79502fe9743606cfdd0e012030938a9f68d2ec"
-  integrity sha512-cbQKmrIs/59YhXX/AtaKmSIMZPX31KXZCoPMDANlBuXLqSIhODZmv2Wk8qErFbB/ir0DHI3GppSl+CStyNk3zA==
+"@eslint-react/var@5.30.7":
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/@eslint-react/var/-/var-5.30.7.tgz#df0a72570f1167b71bffd2a7583b09e309498a96"
+  integrity sha512-9YfSzUIXGc0mv90Wm6y4ShsZOfDcafxyV7N0mtG2UztSEZNzy1IB58MzxbJEMLzk94bMJf3hIzxcoZsQBmJxvA==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@typescript-eslint/scope-manager" "^8.73.0"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@typescript-eslint/scope-manager" "^8.74.0"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
     ts-pattern "^5.9.2"
 
 "@eslint/config-array@^0.23.6":
@@ -640,7 +640,7 @@
     "@typescript-eslint/types" "^8.74.0"
     debug "^4.4.3"
 
-"@typescript-eslint/scope-manager@8.74.0", "@typescript-eslint/scope-manager@^8.73.0":
+"@typescript-eslint/scope-manager@8.74.0", "@typescript-eslint/scope-manager@^8.74.0":
   version "8.74.0"
   resolved "https://registry.yarnpkg.com/@typescript-eslint/scope-manager/-/scope-manager-8.74.0.tgz#bcda0d13d06d9e97e2c431062c8919c3e8ad61c5"
   integrity sha512-kpOdpu4CpWN5U38ox3f727DwWRBtUAVhyUJtqTBYe5gf2wYoxac7PgKP14txrxN7ICVtcjlLdzjqfRgpSnDKvQ==
@@ -664,7 +664,7 @@
     debug "^4.4.3"
     ts-api-utils "^2.5.0"
 
-"@typescript-eslint/types@8.74.0", "@typescript-eslint/types@^8.73.0", "@typescript-eslint/types@^8.74.0":
+"@typescript-eslint/types@8.74.0", "@typescript-eslint/types@^8.74.0":
   version "8.74.0"
   resolved "https://registry.yarnpkg.com/@typescript-eslint/types/-/types-8.74.0.tgz#db010a2b419d9a57717eda8d97eafea0cad3ae97"
   integrity sha512-MpnMrJCVNpP1iVL8NiHkQZgQqIMBH5ewDGUPBh1pqQXwFtMFjsl1M03QcYPXmv6stCKEiF0PN7CGbU1ZbXFzEA==
@@ -684,7 +684,7 @@
     tinyglobby "^0.2.15"
     ts-api-utils "^2.5.0"
 
-"@typescript-eslint/utils@8.74.0", "@typescript-eslint/utils@^8.73.0":
+"@typescript-eslint/utils@8.74.0", "@typescript-eslint/utils@^8.74.0":
   version "8.74.0"
   resolved "https://registry.yarnpkg.com/@typescript-eslint/utils/-/utils-8.74.0.tgz#1702ab33b301e81530607b538b7358cb71007295"
   integrity sha512-IpWXPxXXomzxyTcvjhZJexgdvtTR1TooLAPpuxzaGqQ8BHll1lf4Ysp/BTE/l0U5TJ+x1j7B4bEM8pLRrvY+XA==
@@ -694,7 +694,7 @@
     "@typescript-eslint/types" "8.74.0"
     "@typescript-eslint/typescript-estree" "8.74.0"
 
-"@typescript-eslint/visitor-keys@8.74.0", "@typescript-eslint/visitor-keys@^8.73.0":
+"@typescript-eslint/visitor-keys@8.74.0", "@typescript-eslint/visitor-keys@^8.74.0":
   version "8.74.0"
   resolved "https://registry.yarnpkg.com/@typescript-eslint/visitor-keys/-/visitor-keys-8.74.0.tgz#6a0821eb6b9a8f101ac3ed769610d524716b1b90"
   integrity sha512-XSZmOtMUbWCBIM+2BK134FyMFxmll1mW2mPLk/PSwYQYzGIPMgJAqL929U4qXVizLv7Xq5b7r41/o7Ombuwk0g==
@@ -943,18 +943,18 @@ eslint-config-prettier@^10.1.8:
   resolved "https://registry.yarnpkg.com/eslint-config-prettier/-/eslint-config-prettier-10.1.8.tgz#15734ce4af8c2778cc32f0b01b37b0b5cd1ecb97"
   integrity sha512-82GZUjRS0p/jganf6q1rEO25VSoHH0hKPCTrgillPjdI/3bgBhAE1QzHrHTizjpRvy6pGAvKjDJtk2pF9NDq8w==
 
-eslint-plugin-react-dom@5.30.6:
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-react-dom/-/eslint-plugin-react-dom-5.30.6.tgz#664ac4c1307ffcf5e34be83bcac388c4576810b6"
-  integrity sha512-un/VfKFx7EleGu6CKCqIszvUdS5HPF/hPO6tUq9oNt2QbzA+OZZLpJV36TpH4Bo+r6kUgGjHeGj8fml/rYhlvQ==
+eslint-plugin-react-dom@5.30.7:
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-react-dom/-/eslint-plugin-react-dom-5.30.7.tgz#604d208b33f7a922f1f70759f4c6892077cb84e2"
+  integrity sha512-Mwkzxrcy5xtqUU6OytqDAZmapNBk1Zif4O2LYAY7R5WnRzC0iW5XgLHCwTzjwz1IXCIQxLOOIHKpmp011Lf7+w==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@eslint-react/jsx" "5.30.6"
-    "@eslint-react/shared" "5.30.6"
-    "@eslint-react/var" "5.30.6"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@eslint-react/jsx" "5.30.7"
+    "@eslint-react/shared" "5.30.7"
+    "@eslint-react/var" "5.30.7"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
     compare-versions "^6.1.1"
     ts-pattern "^5.9.2"
 
@@ -969,74 +969,74 @@ eslint-plugin-react-hooks@^7.1.1:
     zod "^3.25.0 || ^4.0.0"
     zod-validation-error "^3.5.0 || ^4.0.0"
 
-eslint-plugin-react-jsx@5.30.6:
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-react-jsx/-/eslint-plugin-react-jsx-5.30.6.tgz#3e486e03a014efbf6e1edbe3486ed04b5e7330f9"
-  integrity sha512-cU+EyvkSqnYKQNw5k2hrB6WNB7CDIjejbKos+zi6UD0ALF7cBeKPNr/yU9X5FX2oqp7CYv3FCHj+IU9WIFWBaA==
+eslint-plugin-react-jsx@5.30.7:
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-react-jsx/-/eslint-plugin-react-jsx-5.30.7.tgz#365fe6614aeb347678342af0066635a1bede833b"
+  integrity sha512-4AiTF4YvnAMLKU/F0WRi9dp0wSQN8lZiWAuBHXE36zg6wR+j3iVoqXzyOQhF2LLbFB5vUOfjklhNWMlIl9ZlXA==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/core" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@eslint-react/jsx" "5.30.6"
-    "@eslint-react/shared" "5.30.6"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/core" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@eslint-react/jsx" "5.30.7"
+    "@eslint-react/shared" "5.30.7"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
 
-eslint-plugin-react-naming-convention@5.30.6:
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-react-naming-convention/-/eslint-plugin-react-naming-convention-5.30.6.tgz#e887ecb0c1e1408e88519ec87df59b64364f3d25"
-  integrity sha512-pNI6ZXrr9GsWY+Q6OXQZZ+WX746mxAnDytVsxgqLJaHr9h1r5d9P+0qAtuo8T8YeVDDit/eABOsgC3mcc8X01g==
+eslint-plugin-react-naming-convention@5.30.7:
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-react-naming-convention/-/eslint-plugin-react-naming-convention-5.30.7.tgz#e0f12766d8d690797a35fb976da01cabf4c38afd"
+  integrity sha512-fGMPhFPFVuf70pcrKaTfx/KlQDcNosngWJKf9aiXzsLdgbd2atnupN+vivSKtRfb5GYOmb36a8nN7RmNCihSTA==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/core" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@eslint-react/shared" "5.30.6"
-    "@eslint-react/var" "5.30.6"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/core" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@eslint-react/shared" "5.30.7"
+    "@eslint-react/var" "5.30.7"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
     ts-pattern "^5.9.2"
 
-eslint-plugin-react-rsc@5.30.6:
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-react-rsc/-/eslint-plugin-react-rsc-5.30.6.tgz#449cec9c05aa28af44f7ea5d7d75c08438cbf0d0"
-  integrity sha512-IYZyguiZZUaWhrjRskZpbrotPXnZn3Hvn4VolCaDoyK0n1XxUDijgITQGyqaEeFa19w0HkBkXK90eR15XFWnMQ==
+eslint-plugin-react-rsc@5.30.7:
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-react-rsc/-/eslint-plugin-react-rsc-5.30.7.tgz#40656a1c933c5bba7890fb981b1ca0c81d5de5f8"
+  integrity sha512-QAGw7SGfR29j7l+wTR+3N8mVRiqmkFrqI4W3XqcNE0svfq1WXPgcvgD0DI3kmPzqqfaHDPAoVTM9/nxWLAQxjQ==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/core" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@eslint-react/shared" "5.30.6"
-    "@eslint-react/var" "5.30.6"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/core" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@eslint-react/shared" "5.30.7"
+    "@eslint-react/var" "5.30.7"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
 
-eslint-plugin-react-web-api@5.30.6:
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-react-web-api/-/eslint-plugin-react-web-api-5.30.6.tgz#15b945cc3222b46434e3b3b110318d86575a65a6"
-  integrity sha512-EREOQpk+UMsoLpTUqD7jpzeOQVqycfrZvhxSuC+ODPouIIhz6uA4XDSh9HESovapzy37Jo7PJNZCmWUXkgplyg==
+eslint-plugin-react-web-api@5.30.7:
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-react-web-api/-/eslint-plugin-react-web-api-5.30.7.tgz#ff02d5fe6497831cd23efdfe6c75cfeb51dc4c44"
+  integrity sha512-KL5FyFkBeRV7Fzb71Q0EzSMrj/pebOTZP8NtXJ6sbRwA8blH9usTnAVhuxXqIqNM2lhdEUklIoZSPvLI2AqnYA==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/core" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@eslint-react/shared" "5.30.6"
-    "@eslint-react/var" "5.30.6"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/core" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@eslint-react/shared" "5.30.7"
+    "@eslint-react/var" "5.30.7"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
     ts-pattern "^5.9.2"
 
-eslint-plugin-react-x@5.30.6:
-  version "5.30.6"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-react-x/-/eslint-plugin-react-x-5.30.6.tgz#b01e4463a6bb78ec3125a317ae8c10ce2ff24b5e"
-  integrity sha512-7yuKL5bZx/wvdyF7UKdqqII85QHaQkASp7qvX4KaU2gTyNH7+IaV0ufbCEMcDgwoR4JTuy7v/10BGN+M+84Y5g==
+eslint-plugin-react-x@5.30.7:
+  version "5.30.7"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-react-x/-/eslint-plugin-react-x-5.30.7.tgz#31ad8a32ca256394c89b54d6491cedba3110c661"
+  integrity sha512-K+4FRIm1WFuBm4/OgQa0f0bMEJWComXYOjwXLo0uado3I0LKk8slun/m8IU2YNmd4Nh+KedF0kr4CKiaaYw6NQ==
   dependencies:
-    "@eslint-react/ast" "5.30.6"
-    "@eslint-react/core" "5.30.6"
-    "@eslint-react/eslint" "5.30.6"
-    "@eslint-react/jsx" "5.30.6"
-    "@eslint-react/shared" "5.30.6"
-    "@eslint-react/var" "5.30.6"
-    "@typescript-eslint/scope-manager" "^8.73.0"
-    "@typescript-eslint/types" "^8.73.0"
-    "@typescript-eslint/utils" "^8.73.0"
+    "@eslint-react/ast" "5.30.7"
+    "@eslint-react/core" "5.30.7"
+    "@eslint-react/eslint" "5.30.7"
+    "@eslint-react/jsx" "5.30.7"
+    "@eslint-react/shared" "5.30.7"
+    "@eslint-react/var" "5.30.7"
+    "@typescript-eslint/scope-manager" "^8.74.0"
+    "@typescript-eslint/types" "^8.74.0"
+    "@typescript-eslint/utils" "^8.74.0"
     compare-versions "^6.1.1"
     string-ts "^2.4.0"
     ts-api-utils "^2.5.0"
