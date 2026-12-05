@@ -392,7 +392,7 @@ def test_frontend_runtime_contains_fixed_nginx_and_x11_libraries(
         os.environ["SOJ_COMPOSE_FRONTEND_IMAGE"],
         [
             "-ec",
-            "nginx -v 2>&1; apk --no-network info --exists 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' 'libexpat>=2.11.0-r0' 'libxml2>=2.13.9-r5' 'libxslt>=1.1.43-r4' 'libx11>=1.8.14-r0' 'libxpm>=3.5.20-r0' 'brotli-libs>=1.2.1-r0' 'zlib>=1.4-r0' 'zstd-libs>=1.6.0-r1' 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3'",
+            "nginx -v 2>&1; apk --no-network info --exists 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'libexpat>=2.11.0-r0' 'libxml2>=2.13.9-r5' 'libxslt>=1.1.43-r4' 'libx11>=1.8.14-r0' 'libxpm>=3.5.20-r0' 'brotli-libs>=1.2.1-r0' 'zlib>=1.4-r0' 'zstd-libs>=1.6.0-r1' 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3'",
         ],
         entrypoint="/bin/sh",
         network_mode="none",
@@ -466,10 +466,10 @@ def test_runtime_apt_is_fixed_and_has_no_bootstrap_ca_override(
 
 
 @pytest.mark.parametrize("service", ["backend", "runner"])
-def test_runtime_debian_glibc_and_zstd_packages_are_fixed(
+def test_runtime_debian_glibc_zstd_and_openssl_packages_are_fixed(
     runtime_client: Any, service: str
 ) -> None:
-    """両最終イメージでglibcとzstdのインストール状態・Debian修正revisionを検査する。"""
+    """両最終イメージでglibc・zstd・OpenSSLのインストール状態・Debian修正revisionを検査する。"""
     runtime_client.containers.run(
         _image(service),
         [
@@ -483,7 +483,11 @@ def test_runtime_debian_glibc_and_zstd_packages_are_fixed(
 libc6 2.41-12+deb13u5
 libc-bin 2.41-12+deb13u5
 libzstd1 1.5.7+dfsg-1+deb13u1
+libssl3t64 3.5.10-1~deb13u1
+openssl 3.5.10-1~deb13u1
+openssl-provider-legacy 3.5.10-1~deb13u1
 PACKAGES
+python -c 'import ssl; assert ssl.OPENSSL_VERSION_INFO[:4] >= (3, 5, 0, 10); ssl.create_default_context()'
 """,
         ],
         network_mode="none",
