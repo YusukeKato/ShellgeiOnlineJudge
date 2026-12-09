@@ -480,8 +480,8 @@ def test_runtime_debian_glibc_zstd_and_openssl_packages_are_fixed(
                 version=$(dpkg-query -W -f='${Version}' "$pkg")
                 dpkg --compare-versions "$version" ge "$minimum"
             done <<'PACKAGES'
-libc6 2.41-12+deb13u5
-libc-bin 2.41-12+deb13u5
+libc6 2.41-12+deb13u6
+libc-bin 2.41-12+deb13u6
 libzstd1 1.5.7+dfsg-1+deb13u1
 libssl3t64 3.5.10-1~deb13u1
 openssl 3.5.10-1~deb13u1

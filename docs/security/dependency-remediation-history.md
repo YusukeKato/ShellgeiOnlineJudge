@@ -9,6 +9,7 @@
 
 ## 記録の目次
 
+- [2026-12-09 ランタイム更新](#2026-12-09のランタイム更新)
 - [2026-12-05 依存更新とCI復旧](#2026-12-05の依存更新とci復旧)
 - [2026-12-03 提出用Ubuntuの更新](#2026-12-03の提出用ubuntu更新)
 - [2026-12-02: Supply Chain CIの修正](#2026-12-02のsupply-chain-ci修正)
@@ -43,6 +44,12 @@
 - [依存・imageの是正記録](#soj-022依存imageの是正記録)
 
 ## SOJ-022の現在の停止対象
+
+### 2026-12-09のランタイム更新
+
+[12月9日の定期CI](https://github.com/YusukeKato/ShellgeiOnlineJudge/actions/runs/48175227137)は、提出用Ubuntuに固定していたExpatの旧版を取得できず、イメージ検査の前に停止した。提出用イメージでは [Expat](https://ubuntu.com/security/notices/USN-9720-1) と [glibc・ロケール](https://ubuntu.com/security/notices/USN-9730-1) を更新し、同梱の [ICU](https://ubuntu.com/security/notices/USN-9584-1)、[OpenJPEG](https://ubuntu.com/security/notices/USN-9722-1)、[zstd](https://ubuntu.com/security/notices/USN-9627-1) も修正版を指定した。統合テストで実パッケージの版と日本語ロケールを検査する。
+
+backend・runnerのDebianでは [DSA-6693-1](https://lists.debian.org/debian-security-announce/2026/msg00616.html) に対応するglibcを収録する。配備元 `3707cf7` のSBOMを12月9日のDBで再照合すると、2種類のHighが各イメージの2パッケージに一致していた。これらの変更はコンテナイメージを対象とする。
 
 ### 2026-12-05の依存更新とCI復旧
 
