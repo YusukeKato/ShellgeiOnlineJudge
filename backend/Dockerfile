@@ -34,7 +34,7 @@ LABEL org.opencontainers.image.version="3.0.3"
 # backend・runner共通の最終イメージにDebianの修正済みPCRE2・glibc・zstd・OpenSSLを収録する。
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
-        libpcre2-8-0=10.46-1~deb13u3 libc6=2.41-12+deb13u5 libc-bin=2.41-12+deb13u5 libzstd1=1.5.7+dfsg-1+deb13u1 \
+        libpcre2-8-0=10.46-1~deb13u3 libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 libzstd1=1.5.7+dfsg-1+deb13u1 \
         libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 openssl-provider-legacy=3.5.10-1~deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 

@@ -56,9 +56,10 @@ RUN sh /tmp/soj-prepare-apt.sh ubuntu /tmp/soj-apt-ca.pem \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
        bash coreutils gawk grep sed findutils bc rs tar \
-       libc6=2.39-0ubuntu8.12 libc-bin=2.39-0ubuntu8.12 locales=2.39-0ubuntu8.12 \
+       libc6=2.39-0ubuntu8.13 libc-bin=2.39-0ubuntu8.13 locales=2.39-0ubuntu8.13 \
        libssl3t64=3.0.13-0ubuntu3.18 libtiff6=4.5.1+git230720-4ubuntu2.7 util-linux=2.39.3-9ubuntu6.7 \
-       imagemagick-6.q16 fonts-noto-cjk libexpat1=2.6.1-2ubuntu0.8 libbrotli1=1.1.0-2ubuntu0.1 \
+       libicu74=74.2-1ubuntu3.3 libopenjp2-7=2.5.0-2ubuntu0.6 libzstd1=1.5.5+dfsg2-2ubuntu0.1 \
+       imagemagick-6.q16 fonts-noto-cjk libexpat1=2.6.1-2ubuntu0.9 libbrotli1=1.1.0-2ubuntu0.1 \
     && localedef -i ja_JP -f UTF-8 ja_JP.UTF-8 \
     && rm -f /tmp/soj-apt-ca.pem /tmp/soj-prepare-apt.sh /etc/apt/apt.conf.d/99soj-apt-bootstrap \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* \
