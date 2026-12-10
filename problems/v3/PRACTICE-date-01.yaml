@@ -1,0 +1,36 @@
+schema_version: 3
+id: PRACTICE-date-01
+category: PRACTICE
+title:
+  ja: date 1
+  en: date 1
+statement:
+  ja: |
+    練習：date
+
+    input.txt には、YYYY-MM-DD 形式の作業日が1行に1つずつ書かれています。各日付を週報用の YYYY-Www-d 形式に変換し、入力順に1行ずつ出力してください。
+    週は月曜日に始まり、1月4日を含む週がその年の第1週です。YYYY はその週が属する年、ww は2桁の週番号、d は月曜を1、日曜を7とする曜日番号です。
+  en: |
+    Practice: date
+
+    Each line of input.txt contains one work date in YYYY-MM-DD format. Convert each date to YYYY-Www-d for a weekly report. Print one result per line in input order.
+    Weeks start on Monday. The week containing January 4 is week 01 of that year. YYYY is the year the week belongs to, ww is the two-digit week number, and d is the weekday from 1 (Monday) to 7 (Sunday).
+reference_solution: date -u -f input.txt '+%G-W%V-%u'
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      2019-12-29
+      2019-12-30
+      2021-01-01
+      2021-01-04
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    2019-W52-7
+    2020-W01-1
+    2020-W53-5
+    2021-W01-1

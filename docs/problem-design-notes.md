@@ -86,6 +86,14 @@
 | [STANDARD-00000073](#note-standard-00000073) | 16進ダンプから警告を取り出す |
 | [STANDARD-00000074](#note-standard-00000074) | 番組台本の索引 |
 | [STANDARD-00000075](#note-standard-00000075) | 印刷するページを順に並べる |
+| [STANDARD-00000076](#note-standard-00000076) | 両面スキャンの読み順を戻す |
+| [STANDARD-00000077](#note-standard-00000077) | 舞台のキューシートを復元する |
+| [STANDARD-00000078](#note-standard-00000078) | 案内図を鏡に映す |
+| [STANDARD-00000079](#note-standard-00000079) | 窓あきカードのメッセージ |
+| [STANDARD-00000080](#note-standard-00000080) | 電光掲示板の表示を復元する |
+| [STANDARD-00000081](#note-standard-00000081) | 録音テープの一部を録り直す |
+| [STANDARD-00000082](#note-standard-00000082) | 画像IDをURL用に変換する |
+| [STANDARD-00000083](#note-standard-00000083) | 照明のフェードを復元する |
 
 ### PRACTICE
 
@@ -111,6 +119,8 @@
 | [PRACTICE-comm-01](#note-practice-comm-01) | comm 1 |
 | [PRACTICE-csplit-01](#note-practice-csplit-01) | csplit 1 |
 | [PRACTICE-cut-01](#note-practice-cut-01) | cut 1 |
+| [PRACTICE-date-01](#note-practice-date-01) | date 1 |
+| [PRACTICE-diff-01](#note-practice-diff-01) | diff 1 |
 | [PRACTICE-dirname-01](#note-practice-dirname-01) | dirname 1 |
 | [PRACTICE-echo-01](#note-practice-echo-01) | echo 1 |
 | [PRACTICE-echo-02](#note-practice-echo-02) | echo 2 |
@@ -125,14 +135,17 @@
 | [PRACTICE-grep-02](#note-practice-grep-02) | grep 2 |
 | [PRACTICE-grep-03](#note-practice-grep-03) | grep 3 |
 | [PRACTICE-grep-04](#note-practice-grep-04) | grep 4 |
+| [PRACTICE-grep-05](#note-practice-grep-05) | grep 5 |
 | [PRACTICE-join-01](#note-practice-join-01) | join 1 |
 | [PRACTICE-ln-01](#note-practice-ln-01) | ln 1 |
+| [PRACTICE-numfmt-01](#note-practice-numfmt-01) | numfmt 1 |
 | [PRACTICE-od-01](#note-practice-od-01) | od 1 |
 | [PRACTICE-paste-01](#note-practice-paste-01) | paste 1 |
 | [PRACTICE-pr-01](#note-practice-pr-01) | pr 1 |
 | [PRACTICE-printf-01](#note-practice-printf-01) | printf 1 |
 | [PRACTICE-printf-02](#note-practice-printf-02) | printf 2 |
 | [PRACTICE-realpath-01](#note-practice-realpath-01) | realpath 1 |
+| [PRACTICE-realpath-02](#note-practice-realpath-02) | realpath 2 |
 | [PRACTICE-rev-01](#note-practice-rev-01) | rev 1 |
 | [PRACTICE-rs-01](#note-practice-rs-01) | rs 1 |
 | [PRACTICE-sed-01](#note-practice-sed-01) | sed 1 |
@@ -151,6 +164,7 @@
 | [PRACTICE-tac-01](#note-practice-tac-01) | tac 1 |
 | [PRACTICE-tee-01](#note-practice-tee-01) | tee 1 |
 | [PRACTICE-test-01](#note-practice-test-01) | test 1 |
+| [PRACTICE-truncate-01](#note-practice-truncate-01) | truncate 1 |
 | [PRACTICE-umask-01](#note-practice-umask-01) | umask 1 |
 | [PRACTICE-unexpand-01](#note-practice-unexpand-01) | unexpand 1 |
 | [PRACTICE-uniq-01](#note-practice-uniq-01) | uniq 1 |
@@ -159,6 +173,7 @@
 | [PRACTICE-wc-02](#note-practice-wc-02) | wc 2 |
 | [PRACTICE-wc-03](#note-practice-wc-03) | wc 3 |
 | [PRACTICE-wc-04](#note-practice-wc-04) | wc 4 |
+| [PRACTICE-xargs-01](#note-practice-xargs-01) | xargs 1 |
 
 ### IMAGE
 
@@ -1333,6 +1348,15 @@ Compose統合6テストでは全114問の参照解答・判定・DB保存を確�
 新問2問を日英それぞれ1440px・320pxの実UIから提出した。
 8件の正解判定・DB保存と8画面の目視確認を完了した。実機iOS/Androidは未検証。
 
+<a id="note-practice-numfmt-01"></a>
+
+## PRACTICE-numfmt-01：numfmt 1
+
+[問題データ](../problems/v3/PRACTICE-numfmt-01.yaml)
+
+初級の練習。1K と 1Ki を並べて10進と2進の倍率を読み分ける。回答例は `numfmt --from=auto` で行ごとに接尾辞を解釈する。awk でも末尾が Ki、K、それ以外の順に判定し、それぞれ 1024、1000、1 を掛けて解ける。
+「sort 4」が表記を保って並べ替えるのに対し、ここでは順序と重複を保って単位をそろえる。公開例には接尾辞なし、小数、0、重複を含み、1.5Ki は 1024 + 512、1.5K は 1000 + 500 で検算できる。
+
 <a id="note-practice-od-01"></a>
 
 ## PRACTICE-od-01：od 1
@@ -1858,6 +1882,15 @@ symlinkを展開しない挙動を確認する。全問題回帰と日英大小�
   PRACTICE-sha256sum-01の文字列digest表示から、複数fileの分類・表示順の復元へ進む。
   改番前の同番号との照合は[ID対応表](../problems/README.md#通常問題のid)と配備時点を併用する。
 
+<a id="note-practice-date-01"></a>
+
+## PRACTICE-date-01：date 1
+
+[問題データ](../problems/v3/PRACTICE-date-01.yaml)
+
+初級後半の練習。週報の日付ラベルには、その週の木曜日が属する年を使う。GNU date の `-f` で日付を順に読み、`%G-W%V-%u` で出力する。別解は xargs で各日付を date の `-d` に渡す。
+「日記の並べ替え」は作業日の前後関係を扱う。ここでは12月30日が翌年の第1週に、1月1日が前年の第53週に入る例を並べ、暦年の `%Y` を使う誤答を区別する。
+
 <a id="note-practice-dirname-01"></a>
 
 ## PRACTICE-dirname-01：dirname 1
@@ -2170,3 +2203,109 @@ inode共有とrequest間の分離を確認する。
 初級の練習。同じマスクでも、通常ファイルとディレクトリでは作成時に要求する権限が異なる。chmod 1 で扱う作成後の変更から、作成時に除かれる権限へ進む。
 回答例は umask を設定して両方を作り、stat で権限を読む。別解は、基本の権限とマスクのビット反転との論理積を8進表示する。
 公開入力の 027 は所有者の権限を保ち、グループの書き込みとその他の全権限を除く。手計算でファイルは rw-r-----、ディレクトリは rwxr-x--- となる。777 は両方が 000 になり、先頭のゼロも検査できる。
+
+<a id="note-standard-00000076"></a>
+
+## STANDARD-00000076：両面スキャンの読み順を戻す
+
+[問題データ](../problems/v3/STANDARD-00000076.yaml)
+
+初級の通常問題。裏面を最後の紙からスキャンしたため、最初の表面と最後の裏面が同じ紙に対応する。
+回答例は裏面を tac で逆順にし、paste の区切りを改行にして表裏を交互に出力する。awk で裏面を配列に保存し、末尾から取り出す別解もある。
+「paste 1」の1列を横につなぐ練習から、2つのファイルの行を紙ごとに対応づける問題へ進む。公開例では異なるページの Notes が隣り合い、空白を含む North gate も1つの見出しとして扱う。
+
+<a id="note-standard-00000077"></a>
+
+## STANDARD-00000077：舞台のキューシートを復元する
+
+[問題データ](../problems/v3/STANDARD-00000077.yaml)
+
+折り返しを外してから番号を付ける。通常74の台本索引とは異なり、物理行の番号と指示の番号が一致しない。連続する折り返し、途中のバックスラッシュ、同じ指示の繰り返しを含む。
+
+<a id="note-practice-truncate-01"></a>
+
+## PRACTICE-truncate-01：truncate 1
+
+[問題データ](../problems/v3/PRACTICE-truncate-01.yaml)
+
+stat 1で読んだファイルサイズを、今回はtruncateで4バイトに変更する。4バイト未満の末尾に入るゼロと、ラベル中の空白を16進表示で区別する。
+
+<a id="note-standard-00000078"></a>
+
+## STANDARD-00000078：案内図を鏡に映す
+
+[問題データ](../problems/v3/STANDARD-00000078.yaml)
+
+rev 1の行反転に、trによる左右の矢印の交換を組み合わせる。位置だけを反転すると進行方向が逆になる。
+
+<a id="note-practice-diff-01"></a>
+
+## PRACTICE-diff-01：diff 1
+
+[問題データ](../problems/v3/PRACTICE-diff-01.yaml)
+
+cmp 1のバイト比較から、前後の共通行を保つ行単位の比較へ進む。Filmの再登場、行番号のずれ、追加と削除を含む。diffの終了コード1を扱う。
+
+<a id="note-standard-00000079"></a>
+
+## STANDARD-00000079：窓あきカードのメッセージ
+
+[問題データ](../problems/v3/STANDARD-00000079.yaml)
+
+盤面の回転から、同じ寸法の2枚の盤面の対応へ進む。fold・pasteで同じ位置の文字と窓を組にする。窓のない行、隣り合う窓も含む。
+
+<a id="note-practice-grep-05"></a>
+
+## PRACTICE-grep-05：grep 5
+
+[問題データ](../problems/v3/PRACTICE-grep-05.yaml)
+
+grep 1から複数の固定文字列による行全体の照合へ進む。候補の重複と実際の再放送を区別し、記号を正規表現として解釈すると誤る例を含む。
+
+<a id="note-standard-00000080"></a>
+
+## STANDARD-00000080：電光掲示板の表示を復元する
+
+[問題データ](../problems/v3/STANDARD-00000080.yaml)
+
+fold 1と異なり、入力の行をまたいで表示の段を作る。横幅を読んで空白を除き、ランプを幅ごとに分割して表示記号に変える。
+
+<a id="note-practice-xargs-01"></a>
+
+## PRACTICE-xargs-01：xargs 1
+
+[問題データ](../problems/v3/PRACTICE-xargs-01.yaml)
+
+printf 2の引用表記を読む側の練習。xargsが複数語のラベルや空の引数を区別し、printfが引数ごとに同じ書式を適用する。
+
+<a id="note-standard-00000081"></a>
+
+## STANDARD-00000081：録音テープの一部を録り直す
+
+[問題データ](../problems/v3/STANDARD-00000081.yaml)
+
+通常70のバイト範囲の読み取りから、指定位置への上書きへ進む。ddのseekとconv=notruncで録音範囲の前後を保つ。後から重ねた休符も1拍を占める。
+
+<a id="note-standard-00000082"></a>
+
+## STANDARD-00000082：画像IDをURL用に変換する
+
+[問題データ](../problems/v3/STANDARD-00000082.yaml)
+
+通常73の16進復号から、ID単位の再符号化へ進む。ゼロバイト、末尾の改行バイト、重複を保つには、バイナリを変数に入れずパイプで渡す。
+
+<a id="note-practice-realpath-02"></a>
+
+## PRACTICE-realpath-02：realpath 2
+
+[問題データ](../problems/v3/PRACTICE-realpath-02.yaml)
+
+realpath 1から、起点を指定した相対パスへ進む。親、起点自身、名前の前半だけが一致する別のディレクトリ、空白を含む名前を扱う。
+
+<a id="note-standard-00000083"></a>
+
+## STANDARD-00000083：照明のフェードを復元する
+
+[問題データ](../problems/v3/STANDARD-00000083.yaml)
+
+通常54の隣接測定値の差から、記録のない秒を区間ごとに補う問題へ進む。数値順に並べ、上昇・下降・一定の区間の境界を各1回だけ出力する。

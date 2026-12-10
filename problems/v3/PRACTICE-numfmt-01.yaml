@@ -1,0 +1,44 @@
+schema_version: 3
+id: PRACTICE-numfmt-01
+category: PRACTICE
+title:
+  ja: numfmt 1
+  en: numfmt 1
+statement:
+  ja: |
+    練習：numfmt
+
+    input.txt には容量が1行に1つずつ書かれています。接尾辞のない値はバイト数です。1K は1,000バイト、1Ki は1,024バイトを表します。
+    それぞれを整数のバイト数に直し、入力と同じ順に1行ずつ出力してください。同じ容量が複数回現れたら、そのたびに出力してください。
+    数値は0以上999以下です。接尾辞付きの値には、1.5Ki のように小数部分 .5 が付くこともあります。
+  en: |
+    Practice: numfmt
+
+    Each line of input.txt contains one size. A value without a suffix is already in bytes. 1K means 1,000 bytes and 1Ki means 1,024 bytes.
+    Print each size as a whole number of bytes, one per line, in input order. Keep duplicates.
+    Values before the suffix range from 0 to 999. A suffixed value may have a fractional part of .5, as in 1.5Ki.
+reference_solution: numfmt --from=auto < input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      1K
+      1Ki
+      512
+      1.5Ki
+      1.5K
+      0
+      1K
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    1000
+    1024
+    512
+    1536
+    1500
+    0
+    1000

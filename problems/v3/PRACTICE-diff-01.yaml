@@ -1,0 +1,62 @@
+schema_version: 3
+id: PRACTICE-diff-01
+category: PRACTICE
+title:
+  ja: diff 1
+  en: diff 1
+statement:
+  ja: |
+    input.txt は改訂前、revised.txt は改訂後の上映プログラムです。先頭から順に、削除された行には - を、追加された行には + を付け、記号と行の内容の間に半角スペースを1つ入れてください。同じ箇所で複数行が置き換わった場合は、削除された行をすべて先に出力します。変更のない行は省きます。
+
+    revised.txt の内容は次のとおりです。
+    Doors open
+    Welcome
+    Short film
+    Break
+    Film
+    Q&A
+    Closing
+  en: |
+    Compare the original screening program in input.txt with the revised program in revised.txt. Report changes from top to bottom. Prefix each removed line with a minus sign and each added line with a plus sign. Put one space between the sign and the line. For a replacement, print all removed lines before the added lines. Omit unchanged lines.
+
+    The file revised.txt contains the following lines.
+    Doors open
+    Welcome
+    Short film
+    Break
+    Film
+    Q&A
+    Closing
+reference_solution: |-
+  diff --old-line-format='- %L' --new-line-format='+ %L' \
+       --unchanged-line-format='' input.txt revised.txt || [ "$?" -eq 1 ]
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      Doors open
+      Welcome
+      Film
+      Break
+      Film
+      Closing
+      Staff photo
+  - path: revised.txt
+    content: |
+      Doors open
+      Welcome
+      Short film
+      Break
+      Film
+      Q&A
+      Closing
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    - Film
+    + Short film
+    + Q&A
+    - Staff photo

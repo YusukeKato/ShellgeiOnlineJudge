@@ -1,0 +1,35 @@
+schema_version: 3
+id: STANDARD-00000077
+category: STANDARD
+title:
+  ja: 舞台のキューシートを復元する
+  en: Restore the Stage Cue Sheet
+statement:
+  ja: |
+    input.txt は舞台スタッフ用の進行表です。行末の \ は、同じ指示が次の行に続く印です。その \ と直後の改行だけを取り除き、指示をつなぎ直してください。行の途中にある \ はそのまま残します。復元した指示を順番に、1から始まる番号と半角スペースを付けて1行ずつ出力してください。最後の指示は行末のバックスラッシュで終わりません。
+  en: |
+    input.txt contains a stage crew’s cue sheet. A backslash at the end of a line means the same cue continues on the next line. Remove that backslash and the following newline, leaving all other characters unchanged. Print each restored cue on its own line, preceded by its number starting at 1 and a space. The final cue ends on a complete line.
+reference_solution: sed -z 's/\\\n//g' input.txt | nl -ba -d '' -w1 -s' '
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      Open cur\
+      tain
+      Play audio\bell
+      Dim au\
+      di\
+      torium
+      Hold
+      Hold
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    1 Open curtain
+    2 Play audio\bell
+    3 Dim auditorium
+    4 Hold
+    5 Hold

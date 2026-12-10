@@ -1,0 +1,47 @@
+schema_version: 3
+id: STANDARD-00000079
+category: STANDARD
+title:
+  ja: 窓あきカードのメッセージ
+  en: Read the Window Card
+statement:
+  ja: |
+    input.txt は英大文字の文字盤です。mask.txt は同じ行数・列数のカードで、# が窓、. が文字を隠す部分です。カードを文字盤に重ね、見える文字を上の行から順に、各行では左から右に読んで、1行で出力してください。窓が1つもなければ空行を出力してください。
+
+    mask.txt の内容は次のとおりです。
+    .#..#
+    .#...
+    .....
+    ..###
+  en: |
+    input.txt contains a grid of uppercase English letters. mask.txt is a card of the same dimensions. Each # is a window and each . covers a letter. Print the visible letters on one line, reading each row from left to right and the rows from top to bottom. If there are no windows, print an empty line.
+
+    The file mask.txt contains the following lines.
+    .#..#
+    .#...
+    .....
+    ..###
+reference_solution: |-
+  paste <(fold -w1 input.txt) <(fold -w1 mask.txt) |
+    awk '$2 == "#" {printf "%s", $1} END {print ""}'
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      SKATE
+      ORBIT
+      CLOUD
+      PANEL
+  - path: mask.txt
+    content: |
+      .#..#
+      .#...
+      .....
+      ..###
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    KERNEL

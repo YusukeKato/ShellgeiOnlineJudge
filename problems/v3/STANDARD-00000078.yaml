@@ -1,0 +1,28 @@
+schema_version: 3
+id: STANDARD-00000078
+category: STANDARD
+title:
+  ja: 案内図を鏡に映す
+  en: Mirror the Map
+statement:
+  ja: |
+    input.txt の案内図を、鏡に映したように左右反転して出力してください。行の順序はそのままです。< と > は向きも反転し、^、v、#、. は位置だけが変わります。
+  en: |
+    Print a horizontal mirror image of the map in input.txt. Keep the rows in their original order. The arrows < and > change direction in the mirror. The symbols ^, v, #, and . keep their shape.
+reference_solution: rev input.txt | tr '<>' '><'
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      >..#.^.
+      ..>>#.<
+      v.#..>.
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    .^.#..<
+    >.#<<..
+    .<..#.v

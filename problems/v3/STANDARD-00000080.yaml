@@ -1,0 +1,33 @@
+schema_version: 3
+id: STANDARD-00000080
+category: STANDARD
+title:
+  ja: 電光掲示板の表示を復元する
+  en: Restore an LED Display
+statement:
+  ja: |
+    input.txt の1行目は、電光掲示板の横幅です。2行目以降には、左上から右へ、上の段から順に、各ランプの状態が記録されています。
+
+    空白と改行を読み飛ばし、点灯（1）を #、消灯（0）を . に置き換えて、掲示板を1段ずつ出力してください。ランプの数は横幅の倍数です。
+  en: |
+    The first line of input.txt gives the width of an LED display. The remaining lines list the lights from left to right, row by row, starting at the top left. Ignore spaces and line breaks. Print # for each lit light (1) and . for each unlit light (0), one display row per line. The number of lights is a multiple of the width.
+reference_solution: '{ read -r w; tr -cd 01 | grep -Eo "[01]{$w}" | tr 01 ''.#''; } < input.txt'
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      5
+      0010 0000
+      1011 1110
+      0010 00100
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    ..#..
+    ...#.
+    #####
+    ...#.
+    ..#..

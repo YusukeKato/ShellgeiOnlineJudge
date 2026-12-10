@@ -1,0 +1,42 @@
+schema_version: 3
+id: STANDARD-00000081
+category: STANDARD
+title:
+  ja: 録音テープの一部を録り直す
+  en: Re-record Part of a Melody
+statement:
+  ja: |
+    input.txt の1行目は、テープに録音されたメロディーです。A～G は音、. は休符を表し、1文字が1拍に相当します。
+
+    2行目以降には、録り直す開始位置と新しいメロディーが空白区切りで書かれています。先頭を0拍目とし、指示を上から順に適用してください。休符も元の音を上書きします。録り直す範囲はテープ内に収まり、テープの長さは変わりません。
+
+    最後にテープに残るメロディーを1行で出力してください。
+  en: |
+    The first line of input.txt is a melody. Each character represents one beat. A–G are notes and . is a rest.
+
+    Each remaining line gives a zero-based starting position and a new melody, separated by a space. Apply the edits in input order. Rests also overwrite existing notes. Every edit fits within the tape and leaves its length unchanged. Print the final melody on one line.
+reference_solution: |-
+  {
+    read -r tune
+    printf '%s\n' "$tune" > tape
+    while read -r pos notes; do
+      printf %s "$notes" | dd of=tape bs=1 seek="$pos" conv=notrunc status=none
+    done
+    cat tape
+  } < input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      CDEFGABCCDEF
+      6 GGG
+      4 EE..
+      0 A
+      10 .C
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    ADEFEE..GD.C
