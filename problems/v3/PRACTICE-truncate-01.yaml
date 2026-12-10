@@ -1,0 +1,35 @@
+schema_version: 3
+id: PRACTICE-truncate-01
+category: PRACTICE
+title:
+  ja: truncate 1
+  en: truncate 1
+statement:
+  ja: |
+    input.txt には機器のラベルが1行に1つずつ書かれています。各ラベルを4バイトの記録にしてください。短いときは末尾に 00 のバイトを補い、長いときは先頭4バイトを残します。行末の改行はラベルに含めず、ラベル内のスペースはそのまま使います。各記録を大文字の16進数8桁で、入力順に1行ずつ出力してください。
+  en: |
+    Each line of input.txt contains a device label. Store each label in four bytes: pad shorter labels with zero bytes and keep only the first four bytes of longer labels. Exclude the line ending and preserve spaces in the label. Print each record as eight uppercase hexadecimal digits, one record per line, in input order.
+reference_solution: |-
+  while IFS= read -r label; do
+    printf %s "$label" > tag.bin &&
+      truncate -s 4 tag.bin &&
+      basenc --base16 tag.bin
+  done < input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      A
+      R 2
+      WXYZ
+      NORTH
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    41000000
+    52203200
+    5758595A
+    4E4F5254

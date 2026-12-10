@@ -1,0 +1,29 @@
+schema_version: 3
+id: PRACTICE-xargs-01
+category: PRACTICE
+title:
+  ja: xargs 1
+  en: xargs 1
+statement:
+  ja: |
+    input.txt に色見本のラベル名が並んでいます。引用符の外にある空白と改行は区切りです。ダブルクォートで囲まれた部分は1つの名前として扱い、中の空白はそのまま残してください。各ラベル名を入力順に [ と ] で囲み、1行ずつ出力してください。名前に使われる文字は英小文字と空白だけで、引用符は行をまたぎません。引用符付きと引用符なしの名前の間にも区切りがあります。
+  en: |
+    Read the color swatch labels from input.txt. Spaces and line breaks outside double quotes separate labels. A double-quoted string is one label, even when empty. Preserve spaces inside it. Print each label in input order, enclosed in square brackets, one per line. Names contain only lowercase ASCII letters and spaces. Quoted strings stay on one line. Separate names are always delimited by whitespace.
+reference_solution: xargs -r printf '[%s]\n' < input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      blue "light blue" ""
+      "sky  blue" navy
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    [blue]
+    [light blue]
+    []
+    [sky  blue]
+    [navy]

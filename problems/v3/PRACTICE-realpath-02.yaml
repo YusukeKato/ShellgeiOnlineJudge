@@ -1,0 +1,37 @@
+schema_version: 3
+id: PRACTICE-realpath-02
+category: PRACTICE
+title:
+  ja: realpath 2
+  en: realpath 2
+statement:
+  ja: |
+    input.txtにはリンク先の絶対パスが1行に1つずつ書かれています。/book/ja/guideを起点として、各リンク先への最短の相対パスを入力順に出力してください。起点自身は.で表します。入力のパスは正規化済みです。ファイル名の空白と行の重複を保ち、パスは文字列として扱ってください。
+  en: |
+    Each line of input.txt contains a normalized absolute path. Starting from /book/ja/guide, print the shortest relative path to each destination in input order. Use . for the starting directory itself. Treat paths as text and preserve spaces in names and duplicate lines.
+reference_solution: |-
+  while IFS= read -r path; do
+    realpath -ms --relative-to=/book/ja/guide -- "$path"
+  done < input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      /book/ja/guide/start.txt
+      /book/ja/guide
+      /book/ja/guide-old/map.txt
+      /book/media/cover art.png
+      /book/ja
+      /book/ja/guide/start.txt
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    start.txt
+    .
+    ../guide-old/map.txt
+    ../../media/cover art.png
+    ..
+    start.txt

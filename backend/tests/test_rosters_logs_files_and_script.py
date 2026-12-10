@@ -1,5 +1,7 @@
 """公開入力から、シェルの回答例とは独立に想定出力を求める。"""
 
+from datetime import date
+from fractions import Fraction
 from pathlib import Path
 
 from soj_shared.problem_repository import build_problem_repository
@@ -72,3 +74,49 @@ def test_umask_public_example() -> None:
     assert record.input_text == "027\n"
     # 手計算した rw-r----- と rwxr-x--- を、公開する8進表記と照合する。
     assert record.expected_output == "memo.txt 640\narchive 750\n"
+
+
+def test_duplex_scan_reading_order() -> None:
+    """紙ごとの表裏から公開入力と想定出力を照合し、裏面の内容が日英の問題文で読めることを確認する。"""
+    repo = build_problem_repository(
+        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
+    )
+    record = repo.require("STANDARD-00000076")
+    sheets = [("North gate", "Fares"), ("Map", "Notes"), ("Notes", "Index")]
+    backs = "".join(back + "\n" for _, back in reversed(sheets))
+    assert record.input_text == "".join(front + "\n" for front, _ in sheets)
+    assert dict(record.fixtures)["backs.txt"] == backs
+    assert record.expected_output == "".join(
+        f"{front}\n{back}\n" for front, back in sheets
+    )
+    for statement in (record.definition.statement.ja, record.definition.statement.en):
+        assert backs in statement
+
+
+def test_numfmt_public_example() -> None:
+    """接尾辞を分けて容量を分数で換算し、公開例の全行が順序・重複を含めて一致することを確認する。"""
+    repo = build_problem_repository(
+        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
+    )
+    record = repo.require("PRACTICE-numfmt-01")
+    sizes = []
+    for label in record.input_text.splitlines():
+        number = label.removesuffix("Ki").removesuffix("K")
+        multiplier = {"": 1, "K": 1000, "Ki": 1024}[label[len(number) :]]
+        size = Fraction(number) * multiplier
+        assert size.denominator == 1
+        sizes.append(str(size))
+    assert record.expected_output == "\n".join(sizes) + "\n"
+
+
+def test_date_public_example() -> None:
+    """年末の日付が翌年の週に、年始の日付が前年の週に入る公開例をPythonのISO暦で照合する。"""
+    repo = build_problem_repository(
+        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
+    )
+    record = repo.require("PRACTICE-date-01")
+    expected = []
+    for line in record.input_text.splitlines():
+        year, week, weekday = date.fromisoformat(line).isocalendar()
+        expected.append(f"{year:04d}-W{week:02d}-{weekday}\n")
+    assert record.expected_output == "".join(expected)

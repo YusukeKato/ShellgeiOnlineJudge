@@ -1,0 +1,36 @@
+schema_version: 3
+id: STANDARD-00000082
+category: STANDARD
+title:
+  ja: 画像IDをURL用に変換する
+  en: Encode Image IDs for URLs
+statement:
+  ja: |
+    input.txtの各行に、画像IDが大文字の16進数で書かれています。2桁が1バイトを表します。各IDを元のバイト列に戻し、Base64urlで符号化してください。末尾の=を除き、元の順序で1行ずつ出力します。重複するIDもそのまま出力してください。
+  en: |
+    Each line of input.txt contains an image ID in uppercase hexadecimal. Each pair of digits represents one byte. Decode each ID into bytes, then encode it as Base64url without trailing = padding. Print one result per line, preserving order and duplicates.
+reference_solution: |-
+  while IFS= read -r id; do
+    printf '%s' "$id" | basenc --base16 -d | basenc --base64url -w0 | tr -d '='
+    printf '\n'
+  done < input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      FBFF
+      00
+      410042
+      FF00FF0A
+      FBFF
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    -_8
+    AA
+    QQBC
+    _wD_Cg
+    -_8

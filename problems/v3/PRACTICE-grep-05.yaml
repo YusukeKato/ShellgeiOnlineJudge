@@ -1,0 +1,52 @@
+schema_version: 3
+id: PRACTICE-grep-05
+category: PRACTICE
+title:
+  ja: grep 5
+  en: grep 5
+statement:
+  ja: |
+    input.txt は放送順の曲名、picks.txt は再放送候補の曲名を、それぞれ1行に1曲ずつ記録したファイルです。候補と完全に一致する曲を、放送された順に出力してください。大文字・小文字を区別し、空白や記号も曲名の一部として扱います。同じ曲が2回放送されたら2行出力します。候補リスト内の重複は出力回数に影響しません。該当曲がなければ何も出力しません。
+
+    picks.txt の内容は次のとおりです。
+    A+B
+    Side [B]
+    End.
+    Side [B]
+  en: |
+    input.txt lists songs in broadcast order. picks.txt lists songs selected for a replay. Each file contains one title per line. Print each broadcast whose title exactly matches a selection, preserving broadcast order. Matching is case-sensitive and includes spaces and punctuation. Repeated broadcasts count separately. Duplicate selections have no extra effect. If nothing matches, print nothing.
+
+    The file picks.txt contains the following lines.
+    A+B
+    Side [B]
+    End.
+    Side [B]
+reference_solution: grep -Fxf picks.txt input.txt || [ "$?" -eq 1 ]
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      Side B
+      End.
+      A+B (Live)
+      Side [B]
+      End!
+      A+B
+      end.
+      Side [B]
+  - path: picks.txt
+    content: |
+      A+B
+      Side [B]
+      End.
+      Side [B]
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    End.
+    Side [B]
+    A+B
+    Side [B]

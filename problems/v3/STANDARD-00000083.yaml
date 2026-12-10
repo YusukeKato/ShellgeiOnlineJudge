@@ -1,0 +1,40 @@
+schema_version: 3
+id: STANDARD-00000083
+category: STANDARD
+title:
+  ja: 照明のフェードを復元する
+  en: Reconstruct a Lighting Fade
+statement:
+  ja: |
+    input.txt の各行には「秒 明るさ」が順不同で記録されています。隣り合う記録時刻の間では、明るさは毎秒同じ量だけ変化します。最初の記録から最後の記録まで、すべての整数秒について「秒 明るさ」を時刻順に出力してください。記録は1件以上あり、時刻は重複せず、各秒の明るさは整数になります。
+  en: |
+    Each line of input.txt contains a time in seconds and a brightness level, in no particular order. Between consecutive recorded times, the brightness changes by the same amount each second. Print time brightness for every integer second from the earliest to the latest, inclusive, in chronological order. There is at least one record. Times are unique, and all brightness values are integers.
+reference_solution: |-
+  sort -k1,1n input.txt |
+  awk 'NR > 1 {
+    for (i = t + 1; i < $1; i++)
+      print i, v + ($2 - v) * (i - t) / ($1 - t)
+  }
+  { print $1, $2; t = $1; v = $2 }'
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      10 40
+      7 10
+      13 20
+      8 30
+      12 20
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    7 10
+    8 30
+    9 35
+    10 40
+    11 30
+    12 20
+    13 20
