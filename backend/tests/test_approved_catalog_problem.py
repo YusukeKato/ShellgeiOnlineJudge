@@ -4,6 +4,7 @@ import base64
 import posixpath
 import shlex
 from difflib import SequenceMatcher
+from itertools import groupby
 from pathlib import Path
 
 import pytest
@@ -145,6 +146,13 @@ def test_labels_and_lighting(catalog: ProblemRepository) -> None:
             assert (right - left) * level == (right - t) * points[left] + (
                 t - left
             ) * points[right]
+
+
+def test_device_state_runs(catalog: ProblemRepository) -> None:
+    """時刻を除いて連続区間を作り、再登場した状態も各区間の先頭行に残す。"""
+    record = catalog.require("PRACTICE-uniq-03")
+    runs = groupby(record.input_text.splitlines(), key=lambda line: line.split()[1])
+    assert record.expected_output == "".join(next(run) + "\n" for _, run in runs)
 
 
 def test_backspaced_lines(catalog: ProblemRepository) -> None:

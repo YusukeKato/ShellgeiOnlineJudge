@@ -1,0 +1,38 @@
+schema_version: 3
+id: PRACTICE-uniq-03
+category: PRACTICE
+title:
+  ja: uniq 3
+  en: uniq 3
+statement:
+  ja: |
+    input.txtには、観測時刻と機器の状態が観測順に記録されています。
+    同じ状態が続く区間ごとに、最初の行を時刻も含めて元の順に出力してください。
+    以前の状態に戻ったときも、新しい区間として扱います。
+  en: |
+    Each line of input.txt contains a timestamp and a device state, in observation order.
+    For each consecutive run of the same state, print its first line, including the timestamp. Keep the original order.
+    A return to an earlier state starts a new run.
+reference_solution: uniq -f 1 input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      08:00 IDLE
+      08:01 IDLE
+      08:02 RUN
+      08:03 RUN
+      08:04 RUN
+      08:05 IDLE
+      08:06 STOP
+      08:07 STOP
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    08:00 IDLE
+    08:02 RUN
+    08:05 IDLE
+    08:06 STOP
