@@ -16,13 +16,13 @@ from ci.supply_chain import blocking_findings, write_record
 @pytest.mark.parametrize(
     "name,version,path,old_copy,error",
     [
-        ("db", "go1.26.11", "/usr/local/bin/gosu", False, None),
+        ("db", "go1.26.12", "/usr/local/bin/gosu", False, None),
         ("sandbox", "go1.26.12", "/usr/local/bin/textimg", False, None),
-        ("db", "go1.26.10", "/usr/local/bin/gosu", False, "security floor"),
+        ("db", "go1.26.11", "/usr/local/bin/gosu", False, "security floor"),
         ("db", "go1.27.0", "/usr/local/bin/gosu", False, "security floor"),
         ("db", "devel go1.26", "/usr/local/bin/gosu", False, "security floor"),
-        ("db", "go1.26.11", "/tmp/gosu", False, "missing Go binary"),
-        ("db", "go1.26.11", "/usr/local/bin/gosu", True, "security floor"),
+        ("db", "go1.26.12", "/tmp/gosu", False, "missing Go binary"),
+        ("db", "go1.26.12", "/usr/local/bin/gosu", True, "security floor"),
     ],
 )
 def test_go_floor_checks_actual_binary_location_and_every_copy(
@@ -42,7 +42,7 @@ def test_go_floor_checks_actual_binary_location_and_every_copy(
             {
                 "name": "stdlib",
                 "type": "go-module",
-                "version": "go1.26.10",
+                "version": "go1.26.11",
                 "locations": [{"path": "/opt/old-copy"}],
             }
         )
@@ -78,7 +78,7 @@ def test_scan_rejects_old_go_even_before_vulnerability_matching(
                         {
                             "name": "stdlib",
                             "type": "go-module",
-                            "version": "go1.26.10",
+                            "version": "go1.26.11",
                             "locations": [{"path": "/usr/local/bin/gosu"}],
                         }
                     ]

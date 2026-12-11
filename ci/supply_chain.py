@@ -268,7 +268,7 @@ def require_go_runtime_floor(inventory: dict[str, Any], name: str) -> None:
         match = re.fullmatch(r"go(\d+)\.(\d+)\.(\d+)", package["version"])
         version = tuple(map(int, match.groups())) if match else ()
         # 別branchの初期版を単純な大小比較で許可せず、検証済み1.26系だけを認める。
-        if len(version) != 3 or version[:2] != (1, 26) or version[2] < 11:
+        if len(version) != 3 or version[:2] != (1, 26) or version[2] < 12:
             raise ValueError(
                 f"{name}: Go runtime is below the supported security floor"
             )
