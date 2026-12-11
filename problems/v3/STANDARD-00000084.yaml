@@ -1,0 +1,35 @@
+schema_version: 3
+id: STANDARD-00000084
+category: STANDARD
+title:
+  ja: 消去キーのある入力を復元する
+  en: Recover Text Typed with Backspaces
+statement:
+  ja: |
+    input.txt の各行は、空の行に文字を入力した順に並べた記録です。# は消去キーで、その時点で行末に残っている1文字を消します。行が空なら何も起きません。ほかの文字は半角スペースも含めてそのまま入力します。
+    各行の入力が終わったときに残る文字列を、空行も含めて1行ずつ出力してください。入力は表示可能なASCII文字と改行だけです。
+  en: |
+    Each line of input.txt records keystrokes starting on an empty line. A # erases the last character still present on that line, if any. Every other printable ASCII character, including a space, is entered literally.
+    Print the final text of each line, preserving empty lines. The input contains only printable ASCII characters and line feeds.
+reference_solution: |-
+  sed -E ':undo; s/[^#]#//; t undo' input.txt | tr -d '#'
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      mapp#s
+      ###Baad##nd
+      A B#C
+      ink###
+      end
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    maps
+    Band
+    A C
+
+    end

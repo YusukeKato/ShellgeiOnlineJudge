@@ -103,6 +103,16 @@ pytestmark = [
             "../../..\n.\n",
         ),
         (
+            "STANDARD-00000084",
+            """awk '{s=""; for(i=1;i<=length($0);i++){
+                c=substr($0,i,1)
+                if(c=="#") s=substr(s,1,length(s)-1); else s=s c
+            } print s}' input.txt""",
+            "tr -d '#' < input.txt",
+            r"printf '###\n\nA #B\nz##x\nA\nA\n' > input.txt",
+            "\n\nAB\nx\nA\nA\n",
+        ),
+        (
             "STANDARD-00000083",
             "awk '{a[$1]=$2; if(NR==1||$1<lo)lo=$1; if(NR==1||$1>hi)hi=$1} END {for(t=lo;t<=hi;t++){if(t in a){l=t;r=t+1;while(r<=hi && !(r in a))r++; print t,a[t]} else print t,(a[l]*(r-t)+a[r]*(t-l))/(r-l)}}' input.txt",
             "sort -k1,1n input.txt",
