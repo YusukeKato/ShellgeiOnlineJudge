@@ -48,7 +48,8 @@
 
 ### 2026-12-11のBuildKit・Go・nginx更新
 
-CIの3つのrootless DockerジョブにDocker Engine 29.10.2を指定した。
+CIの3つのrootless Dockerジョブは、setup-docker-actionのイメージ方式で公式の
+`moby/moby-bin`と`dockereng/cli-bin`からDocker EngineとCLIの29.10.2を取得する。
 dockerドライバーが使うBuildKitは0.35.2で、ローカルソース転送に関する修正を含む。
 [Docker Engineのリリース](https://github.com/moby/moby/releases/tag/docker-v29.10.2)・[BuildKitのリリース](https://github.com/moby/buildkit/releases/tag/v0.35.2)
 
