@@ -103,6 +103,20 @@ pytestmark = [
             "../../..\n.\n",
         ),
         (
+            "PRACTICE-uniq-03",
+            "awk 'NR == 1 || $2 != prev {print} {prev = $2}' input.txt",
+            "uniq input.txt",
+            r"printf '09:00 RUN\n09:01 RUN\n09:02 RUN\n' > input.txt",
+            "09:00 RUN\n",
+        ),
+        (
+            "PRACTICE-uniq-03",
+            "awk 'NR == 1 || $2 != prev {print} {prev = $2}' input.txt",
+            "awk '!seen[$2]++' input.txt",
+            r"printf '09:00 RUN\n09:01 STOP\n09:02 RUN\n' > input.txt",
+            "09:00 RUN\n09:01 STOP\n09:02 RUN\n",
+        ),
+        (
             "STANDARD-00000084",
             """awk '{s=""; for(i=1;i<=length($0);i++){
                 c=substr($0,i,1)

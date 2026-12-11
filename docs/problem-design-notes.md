@@ -170,6 +170,7 @@
 | [PRACTICE-unexpand-01](#note-practice-unexpand-01) | unexpand 1 |
 | [PRACTICE-uniq-01](#note-practice-uniq-01) | uniq 1 |
 | [PRACTICE-uniq-02](#note-practice-uniq-02) | uniq 2 |
+| [PRACTICE-uniq-03](#note-practice-uniq-03) | uniq 3 |
 | [PRACTICE-wc-01](#note-practice-wc-01) | wc 1 |
 | [PRACTICE-wc-02](#note-practice-wc-02) | wc 2 |
 | [PRACTICE-wc-03](#note-practice-wc-03) | wc 3 |
@@ -996,6 +997,16 @@
 - 狙い・入力・既存との差：sortとuniq -cによる頻度集計の基礎。通常48番の連続区間とはsortの要否が違う。
 - 解法の核：uniqの基礎操作。具体的なオプションと参照解答は問題データを参照。
 - 難易度：初級。
+
+<a id="note-practice-uniq-03"></a>
+
+## PRACTICE-uniq-03：uniq 3
+
+[問題データ](../problems/v3/PRACTICE-uniq-03.yaml)
+
+初級。uniq 1・2の全体の重複除去や集計から、観測順を保った状態変化の抽出へ進む。
+uniq -f 1で時刻を比較から外し、区間の先頭行には時刻を残す。awkなら直前の状態を覚える。
+通常48の文字の連続数と違い、区間が始まった時刻が必要になる。途中でIDLEに戻る例で、同じ状態の再登場を区別する。
 
 <a id="note-practice-wc-01"></a>
 
