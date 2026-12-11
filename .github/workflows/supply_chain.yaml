@@ -105,13 +105,36 @@ jobs:
     if: ${{ needs.changes.outputs.runtime == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      reused: ${{ steps.reuse.outputs.reused }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     env:
+      VITE_X_URL: ${{ vars.VITE_X_URL || 'https://x.com/yusukekato_main' }}
+      VITE_GITHUB_REPO_URL: ${{ vars.VITE_GITHUB_REPO_URL || 'https://github.com/YusukeKato/ShellgeiOnlineJudge' }}
+      VITE_GITHUB_AUTHOR_URL: ${{ vars.VITE_GITHUB_AUTHOR_URL || 'https://github.com/YusukeKato' }}
+      VITE_BLOG_URL: ${{ vars.VITE_BLOG_URL || 'https://yusukekato.jp' }}
+      VITE_MIXI2_URL: ${{ vars.VITE_MIXI2_URL || 'https://mixi.social/communities/dcf8e9d8-a6c4-40a9-8e05-328b4424f886/about' }}
       PYTHONPATH: backend
       GRYPE_CHECK_FOR_APP_UPDATE: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Set frontend build date
+        run: echo "VITE_UPDATE_DATE=$(TZ=Asia/Tokyo date +%F)" >> "$GITHUB_ENV"
+      - name: Record frontend build inputs
+        run: python3 ci/reuse_runtime.py inputs
+      - name: Find verified PR runtime
+        id: reuse
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/reuse_runtime.py
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
@@ -138,16 +161,17 @@ jobs:
           printf 'GRYPE_DB_CACHE_DIR=%s/grype-db\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Validate rootless daemon, build current targets and update vulnerability database
         env:
-          VITE_X_URL: ${{ vars.VITE_X_URL || 'https://x.com/yusukekato_main' }}
-          VITE_GITHUB_REPO_URL: ${{ vars.VITE_GITHUB_REPO_URL || 'https://github.com/YusukeKato/ShellgeiOnlineJudge' }}
-          VITE_GITHUB_AUTHOR_URL: ${{ vars.VITE_GITHUB_AUTHOR_URL || 'https://github.com/YusukeKato' }}
-          VITE_BLOG_URL: ${{ vars.VITE_BLOG_URL || 'https://yusukekato.jp' }}
-          VITE_MIXI2_URL: ${{ vars.VITE_MIXI2_URL || 'https://mixi.social/communities/dcf8e9d8-a6c4-40a9-8e05-328b4424f886/about' }}
+          REUSED: ${{ steps.reuse.outputs.reused }}
         run: |
           # 脆弱性DBの取得はimage buildに依存しないため並行し、scan前に成否を確定する。
           "$RUNNER_TEMP/soj-tools/grype" db update > "$RUNNER_TEMP/grype-db-update.log" 2>&1 &
           grype_update=$!
           poetry run python -c 'from ci.supply_chain import rootless; rootless()'
+          if [ "$REUSED" = true ]; then
+            wait "$grype_update"
+            cat "$RUNNER_TEMP/grype-db-update.log"
+            exit 0
+          fi
           docker build --file deploy/sandbox/Dockerfile --tag soj-sandbox:ci .
           printf 'SANDBOX_IMAGE_ID=%s\n' "$(docker image inspect soj-sandbox:ci --format '{{.Id}}')" >> "$GITHUB_ENV"
           docker build --file backend/Dockerfile --target backend --tag soj-backend:ci .
@@ -155,8 +179,6 @@ jobs:
           poetry run python -c 'import subprocess; from ci.supply_chain import inspect_python_runtime; image = subprocess.check_output(["docker", "image", "inspect", "soj-backend:ci", "--format", "{{.Id}}"], text=True).strip(); print(inspect_python_runtime(image))'
           docker build --file backend/Dockerfile --target runner --tag soj-runner:ci .
           # 検証・配備するfrontend imageに、日本時間のbuild日を埋め込む。
-          VITE_UPDATE_DATE="$(TZ=Asia/Tokyo date +%F)"
-          export VITE_UPDATE_DATE
           docker build --file frontend/Dockerfile --build-arg VITE_SOJ_URL= \
             --build-arg VITE_UPDATE_DATE --build-arg VITE_X_URL --build-arg VITE_GITHUB_REPO_URL \
             --build-arg VITE_GITHUB_AUTHOR_URL --build-arg VITE_BLOG_URL --build-arg VITE_MIXI2_URL \
@@ -168,6 +190,7 @@ jobs:
           # DB更新の失敗時に古いDBや未取得DBでscanへ進まない。
           test "$grype_status" -eq 0
       - name: Reject compromised CA chains in runtime stores
+        if: ${{ steps.reuse.outputs.reused != 'true' }}
         run: |
           docker build --file backend/Dockerfile --target build-tools --tag soj-python-build:ci .
           docker build --file deploy/sandbox/Dockerfile --target textimg-build --tag soj-go-build:ci .
@@ -176,9 +199,15 @@ jobs:
           poetry run python ci/check_ca_trust.py soj-backend:ci soj-runner:ci soj-frontend:ci soj-db:ci soj-python-build:ci soj-go-build:ci soj-data-build:ci soj-node-build:ci
       - name: Scan runtime images and prepare candidate archive
         id: scan
-        run: poetry run python ci/supply_chain.py runtime --tools "$RUNNER_TEMP/soj-tools" --reports "$RUNNER_TEMP/runtime-reports" --sandbox "$SANDBOX_IMAGE_ID"
+        env:
+          REUSED: ${{ steps.reuse.outputs.reused }}
+        run: |
+          args=(--sandbox "$SANDBOX_IMAGE_ID")
+          if [ "$REUSED" = true ]; then args=(--reviewed "$RUNNER_TEMP/reviewed-runtime"); fi
+          poetry run python ci/supply_chain.py runtime --tools "$RUNNER_TEMP/soj-tools" --reports "$RUNNER_TEMP/runtime-reports" "${args[@]}"
       # 後続のE2E jobと配備が同じarchiveを使う。検出で停止した場合もreview用に残す。
       - name: Retain runtime inventory and candidate for review
+        id: upload
         if: ${{ always() && steps.scan.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -191,6 +220,7 @@ jobs:
   regression:
     name: Rootless Compose regression and image boundary checks
     needs: runtime
+    if: ${{ needs.runtime.outputs.reused != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -252,6 +282,7 @@ jobs:
   browser:
     name: Rootless browser review (${{ matrix.shard }})
     needs: [changes, runtime]
+    if: ${{ needs.runtime.outputs.reused != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # 全問題の画面検査だけを複数jobへ分ける。shardの一覧はchanges jobが選ぶ。
@@ -334,6 +365,7 @@ jobs:
     steps:
       - name: Require all runtime checks or a documentation-only skip
         env:
+          REUSED: ${{ needs.runtime.outputs.reused }}
           SCOPE: ${{ needs.changes.result }}
           REQUIRED: ${{ needs.changes.outputs.runtime }}
           RESULTS: ${{ needs.runtime.result }} ${{ needs.regression.result }} ${{ needs.browser.result }}
@@ -342,15 +374,26 @@ jobs:
           test "$SCOPE" = success
           if [ "$REQUIRED" = false ]; then
             test "$RESULTS" = "skipped skipped skipped"
+          elif [ "$REUSED" = true ]; then
+            test "$RESULTS" = "success skipped skipped"
           else
             test "$RESULTS" = "success success success"
           fi
 
+  receipt:
+    name: Verified runtime PR ${{ github.event.number }} ${{ github.sha }} ${{ needs.runtime.outputs.artifact_id }}
+    needs: [source, runtime, regression, browser, runtime-result]
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo 'GitHub recorded the tested merge commit and immutable runtime artifact ID.'
+
   provenance:
     name: Attest reviewed main artifacts
     # 署名はarchiveを使う全E2E・browser検査の成功後だけ行う。
-    needs: [source, runtime, regression, browser]
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [source, runtime, runtime-result]
+    if: ${{ always() && needs.source.result == 'success' && needs.runtime.result == 'success' && needs.runtime-result.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

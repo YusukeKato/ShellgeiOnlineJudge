@@ -35,6 +35,12 @@ def test_workflows_pin_actions_and_limit_permissions_and_runtime() -> None:
                     expected["attestations"] = "read"
                     expected["id-token"] = "write"
                 assert job["permissions"] == expected
+            elif name == "runtime":
+                assert job["permissions"] == {
+                    "contents": "read",
+                    "actions": "read",
+                    "pull-requests": "read",
+                }
             elif name == "changes":
                 # 配備済みcommitの判定にdeploy runを読むだけで、書き込み権限は持たない。
                 assert job["permissions"] == {"contents": "read", "actions": "read"}
@@ -190,8 +196,29 @@ def test_runtime_checks_reuse_scanned_archive_in_parallel_jobs() -> None:
     script = result["steps"][0]["run"]
     assert 'test "$SCOPE" = success' in script
     assert 'test "$RESULTS" = "success success success"' in script
-    assert {"source", "runtime", "regression", "browser"} == set(
-        jobs["provenance"]["needs"]
+    assert 'test "$RESULTS" = "success skipped skipped"' in script
+    assert result["steps"][0]["env"]["REUSED"] == "${{ needs.runtime.outputs.reused }}"
+    for name in ("regression", "browser"):
+        assert jobs[name]["if"] == "${{ needs.runtime.outputs.reused != 'true' }}"
+    assert set(jobs["provenance"]["needs"]) == {"source", "runtime", "runtime-result"}
+    for name in jobs["provenance"]["needs"]:
+        assert f"needs.{name}.result == 'success'" in jobs["provenance"]["if"]
+    receipt = jobs["receipt"]
+    assert set(receipt["needs"]) == {
+        "source",
+        "runtime",
+        "regression",
+        "browser",
+        "runtime-result",
+    }
+    assert receipt["if"] == "${{ github.event_name == 'pull_request' }}"
+    assert (
+        "${{ github.sha }}" in receipt["name"]
+        and "${{ needs.runtime.outputs.artifact_id }}" in receipt["name"]
+    )
+    assert (
+        jobs["runtime"]["outputs"]["artifact_id"]
+        == "${{ steps.upload.outputs.artifact-id }}"
     )
 
 

@@ -379,11 +379,15 @@ def rootless() -> None:
         raise RuntimeError("rootful Docker is not allowed")
 
 
-def runtime_scan(tools: Path, reports: Path, products: dict[str, str]) -> bool:
+def runtime_scan(
+    tools: Path, reports: Path, products: dict[str, str], reviewed: Path | None = None
+) -> bool:
     """sandboxを含むbuild済み本番5 imageをscanし、配布候補archiveとhash記録を作る。"""
     if set(products) != {"backend", "runner", "frontend", "db", "sandbox"}:
         raise ValueError("all five production images must be scanned")
     rootless()
+    if reviewed is not None:
+        products = load_candidate(reviewed, tag_for_tests=False)
     ids = {}
     ok = True
     for name, reference in products.items():
@@ -398,17 +402,30 @@ def runtime_scan(tools: Path, reports: Path, products: dict[str, str]) -> bool:
         ok = scan(tools, f"docker:{ids[name]}", reports, name) and ok
     archive = reports / "runtime.tar"
     # scanしたimmutable IDを指定し、並行したtag更新が保存内容へ影響しないようにする。
-    run(["docker", "save", "--output", str(archive), *(ids[name] for name in products)])
+    if reviewed is None:
+        run(
+            [
+                "docker",
+                "save",
+                "--output",
+                str(archive),
+                *(ids[name] for name in products),
+            ]
+        )
+    else:
+        # E2E済みのarchiveをそのまま維持し、mainの最新DBによる検査と由来を別途記録する。
+        (reviewed / "runtime.tar").rename(archive)
+        shutil.copyfile(reviewed / "promotion.json", reports / "promotion.json")
     write_record(reports, ids)
     return ok
 
 
-def load_candidate(reports: Path) -> dict[str, str]:
+def load_candidate(reports: Path, *, tag_for_tests: bool = True) -> dict[str, str]:
     """同じrunでscanした配備archiveを読み込み、記録したimage IDへCI用tagを付ける。
 
     E2E jobでは再buildせず、scan・署名・配備の対象と同一のimageを検査する。
     archive hash、記録の形式、読込後のIDのいずれかが一致しなければ例外で止める。
-    戻り値はservice名からimage IDへの対応で、tagは`soj-<service>:ci`になる。
+    再検査はIDを直接使い、テスト用tagを作成しない。通常テスト時のtagは`soj-<service>:ci`になる。
     """
     rootless()
     record = json.loads((reports / "build-record.json").read_text())
@@ -437,8 +454,9 @@ def load_candidate(reports: Path) -> dict[str, str]:
         if loaded != image:
             raise RuntimeError(f"{name} image differs from the scanned image")
     # 全IDの一致を確認してからtagを付け、一部だけ別imageを指す状態を残さない。
-    for name, image in ids.items():
-        run(["docker", "tag", image, f"soj-{name}:ci"])
+    if tag_for_tests:
+        for name, image in ids.items():
+            run(["docker", "tag", image, f"soj-{name}:ci"])
     return dict(ids)
 
 
@@ -475,6 +493,10 @@ def write_record(
         ).hexdigest(),
         "files": files,
     }
+    if image_ids and "SOJ_FRONTEND_BUILD_INPUTS" in os.environ:
+        record["frontend_build_inputs"] = json.loads(
+            os.environ["SOJ_FRONTEND_BUILD_INPUTS"]
+        )
     (reports / "build-record.json").write_text(
         json.dumps(record, indent=2, sort_keys=True) + "\n"
     )
@@ -526,6 +548,7 @@ def main() -> None:
     parser.add_argument("mode", choices=("source", "runtime", "fixtures"))
     parser.add_argument("--tools", type=Path, required=True)
     parser.add_argument("--reports", type=Path, required=True)
+    parser.add_argument("--reviewed", type=Path)
     parser.add_argument("--backend", default="soj-backend:ci")
     parser.add_argument("--runner", default="soj-runner:ci")
     parser.add_argument("--frontend", default="soj-frontend:ci")
@@ -555,6 +578,7 @@ def main() -> None:
                 name: getattr(args, name)
                 for name in ("backend", "runner", "frontend", "db", "sandbox")
             },
+            args.reviewed,
         )
     raise SystemExit(0 if ok else 2)
 
