@@ -17,7 +17,7 @@
     "definition_sha256": "56935a17ec431435751faac52c29ad26f607feb62c4629f57af7fb786539b75a"
   },
   "IMAGE-00000003": {
-    "answer_image_sha256": "68aebc273d148014d4f46a7aa24f5cf5aa829c7a0166c70e51a062e2eb86914e",
+    "answer_image_sha256": "1bc138ef34d37a1a6d049b926d4de844f83c5819a3b8cea2de246953560a41a9",
     "changed_fields": [
       "answer",
       "statement_en",

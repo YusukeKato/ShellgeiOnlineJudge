@@ -1,10 +1,8 @@
 """独自Ubuntu sandboxの必要コマンドと不要機能の制限を通常の実行経路で検証する。"""
 
 import asyncio
-import json
 import os
 import uuid
-from pathlib import Path
 
 import pytest
 
@@ -21,14 +19,6 @@ pytestmark = [
         reason="set SOJ_RUN_DOCKER_TESTS=1 for rootless sandbox tests",
     ),
 ]
-
-
-# SBOM宣言と、実際にロードしたMagickCoreの版・量子深度を照合する。
-IMAGEMAGICK_VERSION = json.loads(
-    (
-        Path(__file__).resolve().parents[3] / "deploy/sandbox/imagemagick.cdx.json"
-    ).read_text()
-)["components"][0]["version"]
 
 
 @pytest.mark.parametrize(
@@ -52,10 +42,10 @@ IMAGEMAGICK_VERSION = json.loads(
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' util-linux)\" ge '2.39.3-9ubuntu6.7'",
         # 全問題のコマンドとrunnerの固定準備・取得コマンドが存在する。
         "for tool in bash cat seq awk bc cut tr sed sort factor rs find grep uniq wc "
-        'xargs convert textimg base64 sha256sum comm paste fold nl tar head sleep mkdir ln; do command -v "$tool" >/dev/null '
+        'xargs textimg base64 sha256sum comm paste fold nl tar head sleep mkdir ln; do command -v "$tool" >/dev/null '
         '|| exit 1; done; test "$SHELL" = /bin/bash; test "$LANG" = ja_JP.UTF-8',
         # 非採用の言語・compiler、権限昇格・ネットワーク用toolを持ち込まない。
-        "for tool in go gcc g++ make node npm python3 ruby pwsh clojure sudo ping "
+        "for tool in go gcc g++ make node npm python3 ruby pwsh clojure sudo ping convert magick identify "
         'curl wget ssh git; do if command -v "$tool" >/dev/null; then echo "$tool"; '
         'exit 1; fi; done; test -z "$(find /usr -xdev -type f -perm /6000 -print)"',
         # 旧来の3 directory以外も収録し、取得revisionを記録する。Git管理情報は実行時に不要。
@@ -65,24 +55,12 @@ IMAGEMAGICK_VERSION = json.loads(
         "grep -Eq '^[0-9a-f]{40}$' /usr/local/share/soj/shellgeidata-revision",
         # ホストへの接続は行わず、実network namespaceがloopbackだけであることを確認する。
         'test "$(ls /sys/class/net)" = lo',
-        f"convert -version | grep -F 'ImageMagick {IMAGEMAGICK_VERSION} Q16 '",
-        # 許可された画像形式とpipeでの受け渡しを維持する。
-        "convert -size 2x2 xc:red png:- | convert - media/output.gif; "
-        "test -s media/output.gif",
-        # 日本語・ANSI色の文字画像を標準出力からpipeへ渡し、JPEG/GIF出力も確認する。
-        "set -e; set -o pipefail; "
-        "printf '\\033[31mシェル芸\\033[0m\\n' | textimg | convert - media/output.jpg; "
-        "textimg 日本語 -o /tmp/text.jpg; textimg 日本語 -o /tmp/text.gif; "
-        "test \"$(identify -format '%m' media/output.jpg)\" = JPEG; "
-        "test \"$(identify -format '%m' /tmp/text.jpg)\" = JPEG; "
-        "test \"$(identify -format '%m' /tmp/text.gif)\" = GIF",
-        # 不要なPDF、URL、間接file参照を小さな入力で拒否する。
-        "if convert -size 2x2 xc:red /tmp/output.pdf 2>/dev/null; then exit 1; fi; "
-        "if convert https://example.invalid/a.png /tmp/a.png 2>/dev/null; then exit 1; fi; "
-        "printf secret >/tmp/caption; "
-        "if convert label:@/tmp/caption /tmp/a.png 2>/dev/null; then exit 1; fi",
-        # 幅制限をわずかに超える小さな画像要求で、policyによる上限を確認する。
-        "if convert -size 4097x1 xc:red /tmp/wide.png 2>/dev/null; then exit 1; fi",
+        # textimg単体で日本語・ANSI色をJPEG/GIFに出力でき、旧ライブラリも残らない。
+        "set -eu; printf '\\033[31mシェル芸\\033[0m\\n' | textimg -o media/output.jpg; "
+        "textimg 日本語 -o /tmp/text.gif; "
+        "test \"$(od -An -tx1 -N3 media/output.jpg | tr -d ' \\n')\" = ffd8ff; "
+        'test "$(head -c3 /tmp/text.gif)" = GIF; '
+        "if dpkg-query -W -f='${Package}\\n' | grep -Eq '^(imagemagick|libmagick)'; then exit 1; fi",
     ],
 )
 def test_minimal_sandbox_commands_and_restrictions(command: str) -> None:

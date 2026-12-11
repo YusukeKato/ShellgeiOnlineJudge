@@ -1,3 +1,4 @@
+import ImageProblemNotice from "./image_problem_notice";
 import React from "react";
 import { ProblemDisplay } from "../functions/update_problem";
 import { useLanguage } from "../language";
@@ -34,6 +35,7 @@ const SojProblem: React.FC<ProblemProps> = ({ problem, error, selectedProblem })
           <p className="problem-statement" id="problem-text">
             {problem.statement[language]}
           </p>
+          {selectedProblem.startsWith("IMAGE-") && <ImageProblemNotice />}
           <div className="io-block">
             <h3 className="io-label">
               {text("入力", "Input")} <span>input.txt</span>

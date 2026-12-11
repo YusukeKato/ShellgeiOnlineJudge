@@ -14,37 +14,6 @@ from ci.supply_chain import blocking_findings, write_record
 
 
 @pytest.mark.parametrize(
-    "case", ["current", "missing", "wrong_version", "wrong_path", "old_deb"]
-)
-def test_sandbox_requires_traceable_upstream_imagemagick(case: str) -> None:
-    """正規の上流SBOMだけを受理し、旧debの併存や不完全なメタデータを拒否する。"""
-    manifest = supply_chain.ROOT / "deploy/sandbox/imagemagick.cdx.json"
-    component = json.loads(manifest.read_text())["components"][0]
-    package = {
-        "name": component["name"],
-        "type": "UnknownPackage",
-        "purl": component["purl"],
-        "version": "old" if case == "wrong_version" else component["version"],
-        "cpes": [{"cpe": component["cpe"]}],
-        "locations": [
-            {
-                "path": "/tmp/elsewhere"
-                if case == "wrong_path"
-                else "/usr/share/doc/imagemagick/imagemagick.cdx.json"
-            }
-        ],
-    }
-    artifacts = [] if case == "missing" else [package]
-    if case == "old_deb":
-        artifacts.append({"type": "deb", "name": "libmagickcore-6.q16-7t64"})
-    if case == "current":
-        supply_chain.require_imagemagick_inventory({"artifacts": artifacts})
-    else:
-        with pytest.raises(ValueError, match="ImageMagick"):
-            supply_chain.require_imagemagick_inventory({"artifacts": artifacts})
-
-
-@pytest.mark.parametrize(
     "name,version,path,old_copy,error",
     [
         ("db", "go1.26.12", "/usr/local/bin/gosu", False, None),

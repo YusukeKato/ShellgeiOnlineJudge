@@ -60,7 +60,7 @@ frontendはAlpine 3.24を維持し、nginx 1.31.11を含む公式イメージに
 
 提出用ImageMagick 6のUbuntu 24.04向け修正版はESM Appsで提供される。
 通常のNoble配布で取得できる版は調査時点で 8:6.9.12.98+dfsg1-5.2build2 で、
-通常配布に修正が揃うまで上流のQ16版を使う。[更新・通常パッケージへの復帰条件](../../deploy/sandbox/README.md#imagemagickの更新とubuntuパッケージへの復帰)を参照。
+提出用イメージからImageMagickを外し、画像問題のデータと採点は維持する。[現在の画像生成環境](../../deploy/sandbox/README.md)を参照。
 [Ubuntu USN-9762-1](https://ubuntu.com/security/notices/USN-9762-1)
 
 ### 2026-12-09のランタイム更新

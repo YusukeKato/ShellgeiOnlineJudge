@@ -66,7 +66,7 @@ DDL・migration表更新・採番変更・role昇格の拒否、権限の後付�
   （固定値はDockerfile・lock、実収録下限は各image testを参照）
 - cgroup v2によるCPU・メモリ・PID制限が実際に反映されていること
 - 独自Ubuntu imageの必要コマンド、sudo・Go等の不在、setuid/setgidの除去、loopbackのみのnetwork、
-  ImageMagickの許可形式・寸法制限、textimgの日本語・ANSI色・画像出力、
+  ImageMagickの未収録、textimg単体での日本語・ANSI色のJPEG/GIF出力、
   glibc各packageの実修正下限と日本語locale、ShellGeiDataの追加directoryとrevision記録（`test_sandbox_tools.py`）
 - 基本的なDocker隔離設定
 - sandbox imageの`VOLUME`宣言がなく、実containerに予期しないmountがないこと
@@ -92,7 +92,7 @@ DDL・migration表更新・採番変更・role昇格の拒否、権限の後付�
 - Docker execのstdout・stderr分離、非0終了code、所要時間の取得
 - コンテナ削除
 - 実行中コンテナからの上限付き画像取得
-- 元のGIF生成コマンドの全10frame・delay保持、固定回収path・symlink・FIFO・byte上限・timeout・出力上限・次の提出への非残存（`test_gif_display_docker.py`）
+- 既知のアニメーションGIFの全10frame・delay保持、固定回収path・symlink・FIFO・byte上限・timeout・出力上限・次の提出への非残存（`test_gif_display_docker.py`）
 - workerの回復
 - 実nginxで、sandboxを開始しないrequestが
   正常requestと共有の実行開始枠を消費しないこと
@@ -124,7 +124,7 @@ legacy `yaml_data/`とのsemantic一致と意図した改訂の範囲は、
 `test_reservation_problem.py`は未受付者を求める問題の参照解答と3つの別解を実行し、
 集合差の逆転・重複の残存・部分一致による除外・初出判定前の予約抽出を不正解として区別します。
 `test_remaining_problem_solutions.py`は通常21〜51・練習問題の改訂に関係する別解と誤答を検証します。
-画像5問ではMIFF中間画像を使う別解の正解判定と、色・寸法・図形端点の誤りの不正解判定を確認します。
+画像5問ではテスト用JPEGをsandboxで出力し、想定画像の受理と、異なる画素・寸法の拒否を検査します。
 `test_error_context_solutions.py`は通常61の参照解答・行番号集合を使う別解と、
 前後行の欠落・区間区切りの混入・ERRORの境界誤認・同内容の別行の欠落・重なった行の二重出力を実sandboxで区別します。
 `test_ordering_solutions.py`は通常62・63の参照解答・数値キーや先行作業数を使う別解と、
@@ -152,7 +152,7 @@ legacy `yaml_data/`とのsemantic一致と意図した改訂の範囲は、
 タブ破壊・二重解釈の5誤答、6境界条件とecho別解のoption解釈の限界を実sandboxで確認します。
 Supply Chain CIは既存の13ファイル・34項目に加え、`test_problem_*_solutions.py`に一致する新しい個別解法testを自動収集します。
 一致するfileがない場合は既存の検査をそのまま実行します。全Docker統合テストとは別です。
-現在登録されている全問題の参照解答は上記の全問題回帰で確認します。
+全問題回帰では、画像以外の回答例の正解と、画像問題の掲載回答例が `convert` 未収録で画像を出力できないことを確認します。
 `test_new_standard_solutions.py`は通常53〜60の参照解答と別解、および初出優先、差の逆転、
 境界の部分一致、空欄を失う分割、大小文字の未統一、結合キーの重複除去、
 タブの固定幅置換・元のスペースの変更、終了時刻を含む区間、指定された集計時刻の欠落の誤答を実sandboxで区別します。
