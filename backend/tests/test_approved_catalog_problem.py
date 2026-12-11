@@ -145,3 +145,18 @@ def test_labels_and_lighting(catalog: ProblemRepository) -> None:
             assert (right - left) * level == (right - t) * points[left] + (
                 t - left
             ) * points[right]
+
+
+def test_backspaced_lines(catalog: ProblemRepository) -> None:
+    """各行で入力を最初から再生し、全消去した行の改行も想定出力に残ることを検査する。"""
+    record = catalog.require("STANDARD-00000084")
+    lines = []
+    for line in record.input_text.splitlines():
+        typed: list[str] = []
+        for key in line:
+            if key != "#":
+                typed.append(key)
+            elif typed:
+                typed.pop()
+        lines.append("".join(typed))
+    assert record.expected_output == "".join(line + "\n" for line in lines)
