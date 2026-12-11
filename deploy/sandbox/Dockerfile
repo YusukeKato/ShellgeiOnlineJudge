@@ -44,6 +44,31 @@ RUN mkdir -p /out/licenses/go \
        fi; \
        done
 
+FROM ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3 AS imagemagick-build
+COPY --from=apt-ca /etc/ssl/certs/ca-certificates.crt /tmp/soj-apt-ca.pem
+COPY ci/prepare_apt.sh /tmp/soj-prepare-apt.sh
+RUN sh /tmp/soj-prepare-apt.sh ubuntu /tmp/soj-apt-ca.pem \
+    && apt-get install -y --no-install-recommends build-essential pkg-config xz-utils \
+       libjpeg-dev libpng-dev zlib1g-dev libfreetype-dev libfontconfig1-dev liblcms2-dev \
+       libx11-dev libxext-dev libxt-dev libbz2-dev liblzma-dev
+
+# GitHubの上流リリースでattestationを確認したソースだけを展開する。
+ADD --checksum=sha256:ecf8ede75df21cdfbde34037b43e0c794542a85fb55faa3307522189cc5713cf https://github.com/ImageMagick/ImageMagick6/releases/download/6.9.13-62/ImageMagick-6.9.13-62.tar.xz /tmp/imagemagick.tar.xz
+WORKDIR /build
+RUN tar -xJf /tmp/imagemagick.tar.xz --strip-components=1 \
+    && ./configure --prefix=/usr --sysconfdir=/etc --libdir=/usr/lib \
+       --with-quantum-depth=16 --disable-hdri --without-magick-plus-plus --without-perl \
+       --without-modules --disable-static --disable-openmp \
+    && make -j2 && make install-strip DESTDIR=/stage \
+    && install -Dm644 LICENSE /stage/usr/share/doc/imagemagick/LICENSE \
+    && for tool in animate compare composite conjure convert display identify import mogrify montage stream; do \
+         test -x "/stage/usr/bin/$tool" && ln -s "$tool" "/stage/usr/bin/$tool-im6" \
+           && ln -s "$tool" "/stage/usr/bin/$tool-im6.q16" || exit 1; \
+       done \
+    && rm -rf /stage/usr/include /stage/usr/share/man /stage/usr/share/doc/ImageMagick* \
+              /stage/usr/lib/pkgconfig \
+    && rm -f /stage/usr/lib/*.la /stage/usr/bin/*-config
+
 FROM ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3
 LABEL org.opencontainers.image.version="3.0.3"
 
@@ -59,7 +84,8 @@ RUN sh /tmp/soj-prepare-apt.sh ubuntu /tmp/soj-apt-ca.pem \
        libc6=2.39-0ubuntu8.13 libc-bin=2.39-0ubuntu8.13 locales=2.39-0ubuntu8.13 \
        libssl3t64=3.0.13-0ubuntu3.18 libtiff6=4.5.1+git230720-4ubuntu2.7 util-linux=2.39.3-9ubuntu6.7 \
        libicu74=74.2-1ubuntu3.3 libopenjp2-7=2.5.0-2ubuntu0.6 libzstd1=1.5.5+dfsg2-2ubuntu0.1 \
-       imagemagick-6.q16 fonts-noto-cjk libexpat1=2.6.1-2ubuntu0.9 libbrotli1=1.1.0-2ubuntu0.1 \
+       fonts-noto-cjk libjpeg-turbo8 libpng16-16t64 zlib1g libfreetype6 libfontconfig1 liblcms2-2 \
+       libx11-6 libxext6 libxt6t64 libbz2-1.0 liblzma5 libexpat1=2.6.1-2ubuntu0.9 libbrotli1=1.1.0-2ubuntu0.1 \
     && localedef -i ja_JP -f UTF-8 ja_JP.UTF-8 \
     && rm -f /tmp/soj-apt-ca.pem /tmp/soj-prepare-apt.sh /etc/apt/apt.conf.d/99soj-apt-bootstrap \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* \
@@ -69,6 +95,8 @@ COPY --from=problem-data /ShellGeiData/ /ShellGeiData/
 COPY --from=problem-data /shellgeidata-revision /usr/local/share/soj/shellgeidata-revision
 COPY --from=textimg-build /out/textimg /usr/local/bin/textimg
 COPY --from=textimg-build /out/licenses/ /usr/local/share/licenses/textimg/
+COPY --from=imagemagick-build /stage/ /
+COPY deploy/sandbox/imagemagick.cdx.json /usr/share/doc/imagemagick/imagemagick.cdx.json
 COPY deploy/sandbox/policy.xml /etc/ImageMagick-6/policy.xml
 ENV LANG=ja_JP.UTF-8 \
     SHELL=/bin/bash \

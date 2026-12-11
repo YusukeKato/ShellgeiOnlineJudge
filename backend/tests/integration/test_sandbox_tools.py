@@ -1,8 +1,10 @@
 """独自Ubuntu sandboxの必要コマンドと不要機能の制限を通常の実行経路で検証する。"""
 
 import asyncio
+import json
 import os
 import uuid
+from pathlib import Path
 
 import pytest
 
@@ -19,6 +21,14 @@ pytestmark = [
         reason="set SOJ_RUN_DOCKER_TESTS=1 for rootless sandbox tests",
     ),
 ]
+
+
+# SBOM宣言と、実際にロードしたMagickCoreの版・量子深度を照合する。
+IMAGEMAGICK_VERSION = json.loads(
+    (
+        Path(__file__).resolve().parents[3] / "deploy/sandbox/imagemagick.cdx.json"
+    ).read_text()
+)["components"][0]["version"]
 
 
 @pytest.mark.parametrize(
@@ -55,6 +65,7 @@ pytestmark = [
         "grep -Eq '^[0-9a-f]{40}$' /usr/local/share/soj/shellgeidata-revision",
         # ホストへの接続は行わず、実network namespaceがloopbackだけであることを確認する。
         'test "$(ls /sys/class/net)" = lo',
+        f"convert -version | grep -F 'ImageMagick {IMAGEMAGICK_VERSION} Q16 '",
         # 許可された画像形式とpipeでの受け渡しを維持する。
         "convert -size 2x2 xc:red png:- | convert - media/output.gif; "
         "test -s media/output.gif",

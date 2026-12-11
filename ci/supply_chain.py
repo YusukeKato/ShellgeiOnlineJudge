@@ -274,6 +274,29 @@ def require_go_runtime_floor(inventory: dict[str, Any], name: str) -> None:
             )
 
 
+def require_imagemagick_inventory(inventory: dict[str, Any]) -> None:
+    """提出用SBOMに上流版の識別子を要求し、Ubuntu版が併存するイメージを拒否する。"""
+    manifest = ROOT / "deploy/sandbox/imagemagick.cdx.json"
+    component = json.loads(manifest.read_text())["components"][0]
+    packages = inventory["artifacts"]
+    if any(
+        pkg["type"] == "deb" and pkg["name"].startswith(("imagemagick", "libmagick"))
+        for pkg in packages
+    ):
+        raise ValueError("sandbox: unexpected distribution copy of ImageMagick")
+    if not any(
+        pkg.get("purl") == component["purl"]
+        and pkg["version"] == component["version"]
+        and any(cpe["cpe"] == component["cpe"] for cpe in pkg.get("cpes", []))
+        and any(
+            loc["path"] == "/usr/share/doc/imagemagick/imagemagick.cdx.json"
+            for loc in pkg["locations"]
+        )
+        for pkg in packages
+    ):
+        raise ValueError("sandbox: missing upstream ImageMagick inventory")
+
+
 def scan(tools: Path, source: str, reports: Path, name: str) -> bool:
     """全検出を保存し、誤検出例外・期限付きリスク受容後も残る停止対象でFalseを返す。"""
     sbom = reports / f"{name}.syft.json"
@@ -283,6 +306,7 @@ def scan(tools: Path, source: str, reports: Path, name: str) -> bool:
             source,
             "--source-name",
             name,
+            *(["--select-catalogers", "+sbom-cataloger"] if name == "sandbox" else []),
             "-o",
             f"syft-json={sbom}",
             "-o",
@@ -296,6 +320,8 @@ def scan(tools: Path, source: str, reports: Path, name: str) -> bool:
         package["name"] for package in inventory["artifacts"]
     }:
         raise RuntimeError("both Python and frontend lock inventories are required")
+    if name == "sandbox":
+        require_imagemagick_inventory(inventory)
     require_go_runtime_floor(inventory, name)
     report = reports / f"{name}.grype.json"
     run([str(tools / "grype"), f"sbom:{sbom}", "-o", "json", "--file", str(report)])
