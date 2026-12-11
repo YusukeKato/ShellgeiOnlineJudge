@@ -10,7 +10,7 @@
 | シェル・基本操作 | Bash、GNU coreutils、tar |
 | テキスト・ファイル処理 | GNU awk、grep、sed、find、xargs |
 | 計算・整形 | bc、rs |
-| 画像生成 | ImageMagick 6、[textimg](https://github.com/jiro4989/textimg) |
+| 画像生成 | [textimg](https://github.com/jiro4989/textimg) |
 | 日本語対応 | ja_JP.UTF-8ロケール、Noto CJKフォント |
 | 公開データ | [ShellGeiData](https://github.com/ryuichiueda/ShellGeiData)全体を`/ShellGeiData`へ配置（`.git`を除く） |
 
@@ -24,7 +24,7 @@ textimgは専用のGoビルドstageで静的ビルドし、実行ファイルと
 
 - Ubuntuパッケージの更新を適用し、推奨パッケージを省いてインストール。
 - 通常ファイルのsetuid/setgid属性を除去。
-- ImageMagickの外部処理・画像形式・資源使用量を[policy.xml](./policy.xml)で制限。
+- ImageMagickは未収録。画像問題とJPEGの画素判定は維持します。掲載済みの `convert` 回答例は実行できません。文字画像は `textimg SOJ -o media/output.jpg` で生成できます。
 - 作業ディレクトリを`/work`、`SHELL`を`/bin/bash`に設定。
 
 ビルドにはBuildKit対応のDockerを使用します。Ubuntuパッケージの更新を再取得する場合は

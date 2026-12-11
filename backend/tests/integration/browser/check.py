@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from soj_tools.problem_review import browser_plan
+from tests.integration.image_samples import animated_gif_command, write_image_command
 
 # 任意group未導入でも通常の型検査を妨げず、導入時には実際の型情報で検査する。
 from playwright.sync_api import Page, expect, sync_playwright  # type: ignore[import-not-found]
@@ -257,6 +258,7 @@ def check_problem(page: Page, problem_id: str) -> int:
     picker.get_by_role("button", name=re.compile(re.escape(problem_id))).click()
     expect(page).to_have_url(re.compile(rf"\?problem={re.escape(problem_id)}$"))
     image_problem = problem_id.startswith("IMAGE-")
+    command = "textimg SOJ -o media/output.jpg" if image_problem else detail["answer"]
     submission_id = 0
     actual_stdout = ""
     for phase in ("before", "submitted"):
@@ -265,7 +267,12 @@ def check_problem(page: Page, problem_id: str) -> int:
             with page.expect_response(
                 lambda result: "/api/v3/submissions" in result.url
             ) as pending:
-                submission_id = submit(page, detail["answer"], "accepted", "正解")
+                submission_id = submit(
+                    page,
+                    command,
+                    "wrong_image" if image_problem else "accepted",
+                    "不正解" if image_problem else "正解",
+                )
             execution = pending.value.json()["execution"]
             actual_stdout = execution["stdout"] + execution["stderr"]
         for width in (320, 1440):
@@ -283,6 +290,9 @@ def check_problem(page: Page, problem_id: str) -> int:
                     detail["input"] or "NULL"
                 )
                 if image_problem:
+                    expect(page.locator(".problem-panel")).to_contain_text(
+                        "ImageMagick"
+                    )
                     expect(page.locator("#expected-image")).to_be_visible()
                 else:
                     expect(page.locator("#expected-image")).to_have_count(0)
@@ -291,9 +301,13 @@ def check_problem(page: Page, problem_id: str) -> int:
                     )
                 if phase == "submitted":
                     expect(page.locator("#result-text")).to_have_text(
-                        "正解" if language == "ja" else "Accepted"
+                        (
+                            ("不正解" if language == "ja" else "Wrong answer")
+                            if image_problem
+                            else ("正解" if language == "ja" else "Accepted")
+                        )
                     )
-                    expect(page.locator("#cmdline")).to_have_value(detail["answer"])
+                    expect(page.locator("#cmdline")).to_have_value(command)
                     if image_problem:
                         expect(page.locator("#result-image")).to_be_visible()
                     else:
@@ -363,8 +377,8 @@ def main() -> None:
         expect(page.locator("html")).to_have_attribute("lang", "en")
         expect(page.locator("#result-text")).to_have_text("Not run yet")
         switch_language(page, "ja")
-        # 報告されたGIF生成commandを実提出し、browser上でもframeが切り替わることを確認する。
-        gif_command = "seq 0 9 | xargs -I@ bash -c 'textimg \"$1\" -F100 | convert - miff:-' _ @ | convert -delay 10 miff:- media/output.gif"
+        # 既知のアニメーションを実提出し、ブラウザでのフレーム切替を確認する。
+        gif_command = animated_gif_command()
         ids.append(submit(page, gif_command, "wrong_answer", "不正解"))
         gif_image = page.locator("#result-image")
         expect(gif_image).to_have_attribute(
@@ -401,7 +415,10 @@ def main() -> None:
         expect(page.locator("#selected-text")).to_have_text("IMAGE-00000001")
         expect(page.locator("#expected-image")).to_be_visible()
         detail = page.request.get("https://frontend/api/problems/IMAGE-00000001").json()
-        ids.append(submit(page, detail["answer"], "accepted", "正解"))
+        jpeg = page.request.get("https://frontend" + detail["image"])
+        assert jpeg.ok
+        jpeg_command = write_image_command(jpeg.body(), "jpg")
+        ids.append(submit(page, jpeg_command, "accepted", "正解"))
         expect(page.locator("img#result-image")).to_be_visible()
         page.wait_for_function(
             """() => {
@@ -410,11 +427,7 @@ def main() -> None:
             }"""
         )
         # 判定JPEGと表示GIFが両方存在しても画像問題を正解と判定し、表示にはGIFを選ぶ。
-        both = (
-            "(\n"
-            + detail["answer"]
-            + "\n)\nconvert -size 8x8 -delay 10 xc:red xc:blue -loop 0 media/output.gif"
-        )
+        both = jpeg_command + "\n" + gif_command
         ids.append(submit(page, both, "accepted", "正解"))
         expect(page.locator("#result-image")).to_have_attribute(
             "src", re.compile(r"^data:image/gif;base64,")

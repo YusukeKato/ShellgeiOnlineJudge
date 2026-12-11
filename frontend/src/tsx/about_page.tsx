@@ -1,3 +1,4 @@
+import ImageProblemNotice from "./image_problem_notice";
 import React, { type ReactNode } from "react";
 import { useLanguage } from "../language";
 import { CONTACT_FORM_URL } from "../links";
@@ -249,6 +250,7 @@ const AboutPage: React.FC<AboutPageProps> = ({
 
         <section className="panel about-section" aria-labelledby="about-notice">
           <h2 id="about-notice">{text("利用上の注意", "Usage notes")}</h2>
+          <ImageProblemNotice />
           <p>
             {text(
               "このウェブサイトの利用によって生じる損害等について一切責任を負いません。",

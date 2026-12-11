@@ -2,10 +2,13 @@
 
 import asyncio
 import os
+from io import BytesIO
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
+from tests.integration.image_samples import write_image_command
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
 from soj_runner.container_manager import ContainerManager
 from soj_runner.run_shellgei import ShellgeiDockerClient
@@ -189,27 +192,18 @@ def test_remaining_solutions_and_mistakes(problem_id: str) -> None:
 
 
 @pytest.mark.parametrize("number", range(1, 6))
-def test_image_lossless_intermediate_and_wrong_geometry(number: int) -> None:
-    # MIFF中間画像の別解は正解とし、背景色・寸法・図形の1ピクセル差を不正解にする。
+def test_image_judgment_with_known_jpegs(number: int) -> None:
+    # 5問すべてで元のJPEGの受理と異なる色・寸法のJPEGの拒否を実runnerで検査する。
     repository = build_problem_repository(
         PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
     )
     pid = f"IMAGE-{number:08d}"
-    ref = repository.require(pid).definition.reference_solution
-    base = "convert -size 200x200 xc:'#FF0000'"
-    variants = [
-        (ref.replace(base, base + " miff:- | convert -"), True),
-        (ref.replace("#FF0000", "#00FF00"), False),
-        (ref.replace("200x200", "201x200"), False),
-    ]
-    if number > 1:
-        old, new = {
-            2: ("199,124", "199,125"),
-            3: ("100,150", "100,149"),
-            4: ("99,99", "100,100"),
-            5: ("20*x+14", "20*x+15"),
-        }[number]
-        variants.append((ref.replace(old, new), False))
+    expected = repository.require(pid).answer_image
+    variants = [(write_image_command(expected, "jpg"), True)]
+    for size in ((200, 200), (201, 200)):
+        buffer = BytesIO()
+        Image.new("RGB", size, "green").save(buffer, "JPEG")
+        variants.append((write_image_command(buffer.getvalue(), "jpg"), False))
     manager = ContainerManager(pool_size=1)
     client = ShellgeiDockerClient(
         container_manager=manager, max_concurrent=1, problem_repository=repository

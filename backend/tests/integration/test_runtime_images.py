@@ -12,6 +12,7 @@ import docker
 import pytest
 import yaml
 
+from tests.integration.image_samples import write_image_command
 from soj_shared.version import APP_VERSION
 from soj_runner.container_manager import OWNER_LABEL
 from soj_shared.problem_repository import build_problem_repository
@@ -326,7 +327,9 @@ def test_split_images_execute_judge_and_persist_through_private_networks(
             ("STANDARD-00000001", "printf wrong", "wrong_answer"),
             (
                 "IMAGE-00000001",
-                repository.require("IMAGE-00000001").definition.reference_solution,
+                write_image_command(
+                    repository.require("IMAGE-00000001").answer_image, "jpg"
+                ),
                 "accepted",
             ),
         ):

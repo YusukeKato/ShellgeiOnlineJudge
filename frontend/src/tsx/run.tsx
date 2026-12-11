@@ -176,13 +176,13 @@ const SojRun: React.FC<SojValuesInterface> = ({
         <pre className="code-output" tabIndex={0}>
           <code>seq 10 | paste -s -d+ | bc</code>
         </pre>
-        <p>{text("画像問題で文字を画像にする", "Create a text image in an image problem")}</p>
+        <p>{text("文字をJPEG画像にする", "Create a JPEG from text")}</p>
         <pre className="code-output" tabIndex={0}>
-          <code>textimg SOJ -F50 | convert - media/output.jpg</code>
+          <code>textimg SOJ -F50 -o media/output.jpg</code>
         </pre>
-        <p>{text("数字をアニメーションGIFにする", "Create an animated GIF of numbers")}</p>
+        <p>{text("文字を表示用のGIFにする", "Display text as a GIF")}</p>
         <pre className="code-output" tabIndex={0}>
-          <code>{`seq 0 9 | xargs -I@ bash -c 'textimg "$1" -F100 | convert - miff:-' _ @ | convert -delay 10 miff:- media/output.gif`}</code>
+          <code>textimg SOJ -o media/output.gif</code>
         </pre>
       </HelpDetails>
       <CurlInstructions sojUrl={soj_url} shellgei={inputShellgei} problemId={selectedProblem} />

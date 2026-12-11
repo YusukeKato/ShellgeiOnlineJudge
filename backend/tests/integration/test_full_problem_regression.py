@@ -30,7 +30,7 @@ PROBLEM_REPOSITORY = build_problem_repository(
 
 
 def test_all_problem_answers_in_real_sandboxes() -> None:
-    # 全v3問題の参照解答を実sandboxで実行し、typed judgeで正解になることを確認する。
+    # 全回答例を実行し、画像問題のみconvert未収録による画像欠損を確認する。
     manager = ContainerManager(pool_size=1)
     client = ShellgeiDockerClient(
         container_manager=manager,
@@ -48,9 +48,14 @@ def test_all_problem_answers_in_real_sandboxes() -> None:
                     yaml_path.stem,
                 )
             )
-            assert (
-                judge.judge(execution, yaml_path.stem).verdict is JudgeVerdict.ACCEPTED
-            ), yaml_path.name
+            verdict = judge.judge(execution, yaml_path.stem).verdict
+            if yaml_path.stem.startswith("IMAGE-"):
+                assert execution.exit_code == 127 and execution.artifact is None, (
+                    yaml_path.name
+                )
+                assert verdict is JudgeVerdict.WRONG_IMAGE, yaml_path.name
+            else:
+                assert verdict is JudgeVerdict.ACCEPTED, yaml_path.name
     finally:
         manager.shutdown_pool()
         client.close()

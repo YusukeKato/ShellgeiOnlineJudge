@@ -11,6 +11,7 @@ from typing import Any
 import docker
 import pytest
 
+from tests.integration.image_samples import write_image_command
 from tests.compose_support import ComposeStack, ROOT
 from soj_shared.version import APP_VERSION
 from soj_tools.problem_review import browser_plan
@@ -119,7 +120,7 @@ def test_frontend_proxy_and_real_submission_contract(stack: ComposeStack) -> Non
             {"id": response["submission_id"], "verdict": verdict, "status": execution}
         ]
     response = stack.submit(
-        REPOSITORY.require("IMAGE-00000001").definition.reference_solution,
+        write_image_command(REPOSITORY.require("IMAGE-00000001").answer_image, "jpg"),
         "IMAGE-00000001",
     )
     assert response["verdict"] == "accepted"
@@ -264,13 +265,16 @@ def test_browser_submissions_and_display(stack: ComposeStack, tmp_path: Path) ->
 )
 def test_all_reference_solutions_through_compose(stack: ComposeStack) -> None:
     # 全manifest問題をnginxから提出し、backend判定とDB保存までの本番経路を通す。
-    ids = []
+    expected_by_id = {}
     for problem_id, record in REPOSITORY.records.items():
         response = stack.submit(record.definition.reference_solution, problem_id)
-        assert response["verdict"] == "accepted", problem_id
+        expected = "wrong_image" if problem_id.startswith("IMAGE-") else "accepted"
+        assert response["verdict"] == expected, problem_id
+        if expected == "wrong_image":
+            assert response["reason"] == "artifact_missing"
+            assert response["execution"]["exit_code"] == 127
         assert response["persistence"] == "saved", problem_id
-        ids.append(response["submission_id"])
-    assert len(set(ids)) == REPOSITORY.problem_count
-    rows = db_rows(stack, ids)
-    assert all(row["verdict"] == "accepted" for row in rows)
+        expected_by_id[response["submission_id"]] = expected
+    rows = db_rows(stack, list(expected_by_id))
+    assert {row["id"]: row["verdict"] for row in rows} == expected_by_id
     assert len(rows) == REPOSITORY.problem_count

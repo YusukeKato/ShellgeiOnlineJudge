@@ -6,6 +6,8 @@ from collections.abc import Iterator
 from io import BytesIO
 import base64
 
+from tests.integration.image_samples import animated_gif_command
+
 import pytest
 from PIL import Image
 
@@ -22,8 +24,8 @@ pytestmark = [
         reason="explicit rootless Docker opt-in required",
     ),
 ]
-GIF_COMMAND = "seq 0 9 | xargs -I@ bash -c 'textimg \"$1\" -F100 | convert - miff:-' _ @ | convert -delay 10 miff:- media/output.gif"
-SMALL_GIF = "convert -size 8x8 -delay 10 xc:red xc:blue -loop 0 media/output.gif"
+GIF_COMMAND = animated_gif_command()
+SMALL_GIF = "textimg SOJ -o media/output.gif"
 
 
 @pytest.fixture(scope="module")
@@ -39,10 +41,10 @@ def gif_client() -> Iterator[ShellgeiDockerClient]:
         client.close()
 
 
-def test_original_gif_command_preserves_animation_and_does_not_leak(
+def test_gif_submission_preserves_animation_and_does_not_leak(
     gif_client: ShellgeiDockerClient,
 ) -> None:
-    """報告されたコマンドの全10frameとdelayを保持し、次の提出へ画像を残さない。"""
+    """提出したGIFの全10frameとdelayを保持し、次の提出へ画像を残さない。"""
     result = gif_client.exec_shellgei(GIF_COMMAND, "STANDARD-00000001", 10, 1000)
     assert result.status is ExecutionStatus.COMPLETED
     assert result.exit_code == 0

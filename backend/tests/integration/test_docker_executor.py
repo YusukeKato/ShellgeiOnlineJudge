@@ -252,9 +252,7 @@ def test_real_workdir_home_input_image_and_request_isolation() -> None:
                 timeout=5,
             )
         )
-        image_command = PROBLEM_REPOSITORY.require(
-            "IMAGE-00000001"
-        ).definition.reference_solution
+        image_command = "textimg SOJ -o media/output.jpg"
         image_result = asyncio.run(
             client.run_with_timeout(image_command, "IMAGE-00000001", timeout=5)
         )

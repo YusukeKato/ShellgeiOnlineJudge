@@ -109,7 +109,7 @@ sandboxコンテナには次の設定を適用します。
 
 sandbox内のコマンドはコンテナ内rootとして動きます。
 独自Ubuntu imageは収録対象を明示したコマンドを追加し、sudo等を収録せず、
-通常fileのsetuid/setgid属性を除去します。ImageMagickにも追加policyを適用します。
+通常fileのsetuid/setgid属性を除去します。提出用イメージにはImageMagickを収録しません。
 収録内容・画像policy・互換性の正本は[sandbox文書](./deploy/sandbox/README.md)です。
 コマンドの省略や画像policyを、任意コード実行に対するDockerの隔離の代替とはしません。
 
