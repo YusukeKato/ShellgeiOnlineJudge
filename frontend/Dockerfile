@@ -29,7 +29,7 @@ RUN yarn typecheck
 RUN yarn build
 
 # --- Serve Stage ---
-FROM nginx:1.31.10-alpine@sha256:aceb952b920393b7d0bc7b978927fc283370bea89fb082c6fef0ce18c60f96a9
+FROM nginx:1.31.11-alpine3.24@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e
 LABEL org.opencontainers.image.version="3.0.3"
 
 # nginx・X11/XPM・Brotli・zlib等のvendor修正版を維持し、CAの不信頼化も適用する。

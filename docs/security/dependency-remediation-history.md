@@ -9,6 +9,7 @@
 
 ## 記録の目次
 
+- [2026-12-11: CIのBuildKit、Go、nginx](#2026-12-11のbuildkitgonginx更新)
 - [2026-12-09 ランタイム更新](#2026-12-09のランタイム更新)
 - [2026-12-05 依存更新とCI復旧](#2026-12-05の依存更新とci復旧)
 - [2026-12-03 提出用Ubuntuの更新](#2026-12-03の提出用ubuntu更新)
@@ -44,6 +45,23 @@
 - [依存・imageの是正記録](#soj-022依存imageの是正記録)
 
 ## SOJ-022の現在の停止対象
+
+### 2026-12-11のBuildKit・Go・nginx更新
+
+CIの3つのrootless Dockerジョブは、setup-docker-actionのイメージ方式で公式の
+`moby/moby-bin`と`dockereng/cli-bin`からDocker EngineとCLIの29.10.2を取得する。
+dockerドライバーが使うBuildKitは0.35.2で、ローカルソース転送に関する修正を含む。
+[Docker Engineのリリース](https://github.com/moby/moby/releases/tag/docker-v29.10.2)・[BuildKitのリリース](https://github.com/moby/buildkit/releases/tag/v0.35.2)
+
+DBのgosuと提出用sandboxのtextimgをGo 1.26.12で再ビルドし、両方の実バイナリに対するSBOM検査の下限を更新した。
+frontendはAlpine 3.24を維持し、nginx 1.31.11を含む公式イメージに更新した。
+実frontendのnginxバージョン、HTTPS経由のリクエスト、DBの権限切替と切り戻し、画像問題の判定を検査する。
+[Goの修正情報](https://go.dev/doc/devel/release#go1.26.12)・[nginxの修正情報](https://nginx.org/en/security_advisories.html)
+
+提出用ImageMagick 6のUbuntu 24.04向け修正版はESM Appsで提供される。
+通常のNoble配布で取得できる版は調査時点で 8:6.9.12.98+dfsg1-5.2build2 で、
+ESM版を採用するにはUbuntu Proの利用資格と、信頼できるビルドに限定した取得経路の確認が残る。
+[Ubuntu USN-9762-1](https://ubuntu.com/security/notices/USN-9762-1)
 
 ### 2026-12-09のランタイム更新
 
