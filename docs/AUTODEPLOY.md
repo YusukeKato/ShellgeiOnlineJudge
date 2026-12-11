@@ -117,6 +117,7 @@ backendの`SERVER_URL`は本番`.env`に設定した公開HTTPS originを使用�
 1. Python・React・Supply Chainの**同じcommitのmain push run**がすべて成功するまで待つ。
    本番更新を確認できた最新commitとの差分が文書だけなら、ここで配備を省略する
    （条件は[CI文書](./CI.md#文書だけの変更)）。
+   [検査済みPRのイメージを再利用](./CI.md#prで検査したイメージの再利用)した場合も、mainの再スキャンと署名の成功を確認する。
 2. 成功したSupply Chain runのarchiveとbuild recordを取得し、署名者・source SHA・main refを検証する。
 3. OIDCでAWSの一時資格情報を取得し、SSM経由のSSHで転送し、本番のuser systemd serviceとして更新する。
 4. rootless、clean checkout、既存DB volume、image ID・version・architectureを検証する。

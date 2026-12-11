@@ -25,10 +25,10 @@
 | Supply Chain CI / source | workflow検証、Git履歴と作業treeのsecret scan、lock fileのSBOM・脆弱性scan、scanner fixture | main push、PR、週次、手動 |
 | Supply Chain CI / changes | runtime jobの要否を判定（[文書だけの変更](#文書だけの変更)） | main push、PR、週次、手動 |
 | Supply Chain CI / runtime | sandbox・DBを含む本番5 imageのbuild・SBOM・scanと配備archive（`runtime-reports`）の作成 | main push、PR、週次、手動。文書だけの変更では省略 |
-| Supply Chain CI / regression | runtimeのarchiveをimage IDで照合して読み込み、Compose E2E・全問題回帰・image境界・DB更新互換test | runtime jobの成功後 |
-| Supply Chain CI / browser | 同じarchiveのimageで実ブラウザの提出・表示検査。全問題の画面検査は3 jobへ分割 | runtime jobの成功後 |
-| Supply Chain CI / runtime-result | runtime・regression・browserの全成功、または文書だけの変更による全省略を1つの結果にまとめる | 常に実行 |
-| Supply Chain CI / provenance | 同じrunで検査を通過した生成物の署名付きprovenance登録 | mainへのpushでsource・runtime・regression・browserがすべて成功した場合だけ |
+| Supply Chain CI / regression | runtimeのarchiveをimage IDで照合して読み込み、Compose E2E・全問題回帰・image境界・DB更新互換test | runtime jobの成功後（検査済みPR成果物を再利用するmainを除く） |
+| Supply Chain CI / browser | 同じarchiveのimageで実ブラウザの提出・表示検査。全問題の画面検査は3 jobへ分割 | runtime jobの成功後（検査済みPR成果物を再利用するmainを除く） |
+| Supply Chain CI / runtime-result | 全検査成功・PR検査済みarchiveの再利用・文書だけの変更による全省略を1つの結果にまとめる | 常に実行 |
+| Supply Chain CI / provenance | 同じrunで検査を通過した生成物の署名付きprovenance登録 | mainへのpushでsource・runtime・runtime-resultがすべて成功した場合だけ |
 | Production deploy | 同じcommitの全CI成功待ち、署名検証、SSH配備・DB migration・起動確認 | main push、Repository variableで有効化した場合だけ。配備済みcommitとの差分が文書だけなら省略 |
 
 作業branchへのpushでは検査を重複起動せず、PR作成・更新で検査します。main pushの検査・署名・配備条件は維持します。
@@ -43,6 +43,7 @@ Production deployはmigrationの中断を避けるため直列実行し、進行
 FastAPI CIでは、browser scriptも含めたmypy検査のため`e2e` groupを導入します。
 このjobではブラウザ本体を取得・実行しません。
 
+Supply Chainのruntime jobは検査済みPRの照合に `actions: read` と `pull-requests: read` を使用します。PRの完了ジョブには書き込み権限を付与しません。
 Supply Chainのprovenance jobに`id-token: write`と`attestations: write`を付与します。
 このjobはcheckoutや取得artifact内のcode実行をせず、同じrunの生成物だけを取得して
 固定済みActionへ渡します。PRには署名権限を付与しません。registryへのpush、release作成、
@@ -207,9 +208,17 @@ source/runtimeのscanを開始した場合は、検出でjobが失敗してもre
 
 localのbuild recordは検査対象を追跡する未署名の記録です。既存imageを渡した場合、
 そのimageが記録中のcheckout commitからbuildされたことまでは証明しません。
-CIでは同じrunのcheckoutからbuildし、mainの検査成功後にGitHubのOIDCを使った
+CIでは対象treeからbuildしたarchiveを用い、mainの検査成功後にGitHubのOIDCを使った
 署名付きbuild provenanceを各生成物へ登録します。GitHub上のartifactとattestationを
 利用できるrepository planが前提です。
+
+### PRで検査したイメージの再利用
+
+mainでは、同じrepositoryからマージしたPRの基本CIとSupply Chain CIが成功し、GitHubに記録された検査対象のmerge treeがmainと一致するとき、PRで検査した5本番イメージを再利用できます。検査済みmerge commitの両親はpush直前のmainと対象PRのheadに一致する必要があります。GitHubがmerge後にrunのPR関連を省略した場合は、記録済みhead repository・branch・SHAに加え、そのbranch名で作られたPRが対象の1件だけでbase変更履歴もないことを確認します。対応が曖昧なら全検査に戻します。PRの独立した完了ジョブが記録したartifact ID、GitHub発行のZIP digest、build record、配布archiveのSHA-256、frontendの日本時間のbuild日と公開リンクを照合します。
+
+照合できた場合もmainの基本CIと供給網検査を実行し、同じarchiveをrootless Dockerへloadして全image IDを確認し、最新DBで再scanします。Compose・ブラウザー回帰だけを再実行せず、PRのrun・artifact・digest・検査commit・treeを `promotion.json` に保存し、mainのbuild recordとともに署名します。本番で使用する `runtime.tar` はPRの検査に使用したものと同一です。
+
+CI・配備・検証基盤の変更（`ci/reuse_runtime.py` の判定）、fork、Supply Chain CIの再実行、候補の期限切れ・取得失敗・照合不一致はmainの通常buildと全検査に戻ります。候補選択後の実image・脆弱性検査が失敗した場合は配備を停止します。週次・手動検査も通常経路です。
 
 artifactの存在だけで検査成功や本番適合を判断しないでください。promotion時は次を確認します。
 
@@ -304,7 +313,7 @@ poetry run python ci/supply_chain.py runtime \
 
 ## 問題追加の検査範囲
 
-全問題の参照解答・判定・DB保存、共通UI・障害復旧・image境界の検査はPRとmainで維持します。
+全問題の参照解答・判定・DB保存、共通UI・障害復旧・image境界はPRで検査し、mainでは下記の再利用条件を満たさない場合に再検査します。
 問題ごとの詳細な画面検査だけを、`soj_tools.problem_review`で選択します。
 PRはbase SHAと検査対象merge SHA、main pushはeventのbefore SHAと対象SHAの差分を使います。
 問題data・個別問題test・文書（Markdown）だけなら代表例と変更問題、共通code変更・削除・未知file・差分取得不能・週次・手動実行なら全問題です。
