@@ -26,7 +26,7 @@ def test_only_recorded_tree_head_and_artifact_can_be_reused(
     )
     pr: dict[str, Any] = {
         "number": 4,
-        "merged_at": "now",
+        "merged_at": "2026-12-11T02:00:00Z",
         "merge_commit_sha": merged,
         "base": {"ref": "main", "repo": {"full_name": repo}},
         "head": {"sha": head, "ref": "feature", "repo": {"full_name": repo}},
@@ -44,7 +44,7 @@ def test_only_recorded_tree_head_and_artifact_can_be_reused(
         "workflow_run": {"id": 1},
         "digest": "sha256:" + "0" * 64,
     }
-    responses = {
+    responses: dict[str, Any] = {
         f"commits/{merged}/pulls": [pr],
         "actions/runs/1/attempts/1/jobs?per_page=100": {"jobs": jobs},
         f"git/commits/{tested}": commit,
@@ -68,6 +68,7 @@ def test_only_recorded_tree_head_and_artifact_can_be_reused(
                     "conclusion": "success",
                     "status": "completed",
                     "run_attempt": 1,
+                    "updated_at": "2026-12-11T01:59:00Z",
                 }
             ]
         }
@@ -86,6 +87,20 @@ def test_only_recorded_tree_head_and_artifact_can_be_reused(
         with monkeypatch.context() as change:
             change.setitem(obj, key, bad)
             assert reuse.candidate(repo, base, merged) is None
+
+    supply_run = responses[
+        f"actions/workflows/supply_chain.yaml/runs?event=pull_request&head_sha={head}&per_page=1"
+    ]["workflow_runs"][0]
+    # merge後の関連配列が空なら一意な履歴だけを許可し、明示的不一致は救済しない。
+    supply_run["pull_requests"] = []
+    monkeypatch.setattr(reuse, "unique_pr_history", lambda *args: False)
+    assert reuse.candidate(repo, base, merged) is None
+    monkeypatch.setattr(reuse, "unique_pr_history", lambda *args: True)
+    assert reuse.candidate(repo, base, merged) is not None
+    supply_run["pull_requests"] = [
+        {"number": 999, "base": {"ref": "main"}, "head": {"sha": head}}
+    ]
+    assert reuse.candidate(repo, base, merged) is None
 
 
 def test_archive_and_build_inputs_are_verified(

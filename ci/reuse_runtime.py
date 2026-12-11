@@ -64,6 +64,45 @@ def eligible_changes(before: str, sha: str) -> bool:
     )
 
 
+def unique_pr_history(repo: str, branch: str, number: int) -> bool:
+    """runのPR関連がmerge後に消えた場合、head名の全PRとbase変更履歴をGitHub側で照合する。"""
+    owner, name = repo.split("/")
+    query = """
+      query($owner:String!, $repo:String!, $branch:String!, $number:Int!) {
+        repository(owner:$owner, name:$repo) {
+          pullRequests(headRefName:$branch, first:2) { nodes { number } }
+          pullRequest(number:$number) {
+            timelineItems(first:1, itemTypes:[BASE_REF_CHANGED_EVENT]) { nodes { __typename } }
+          }
+        }
+      }
+    """
+    result = json.loads(
+        subprocess.check_output(
+            [
+                "gh",
+                "api",
+                "graphql",
+                "-f",
+                "query=" + query,
+                "-f",
+                "owner=" + owner,
+                "-f",
+                "repo=" + name,
+                "-f",
+                "branch=" + branch,
+                "-F",
+                f"number={number}",
+            ],
+            timeout=60,
+        )
+    )["data"]["repository"]
+    return (
+        result["pullRequests"]["nodes"] == [{"number": number}]
+        and result["pullRequest"]["timelineItems"]["nodes"] == []
+    )
+
+
 def candidate(repo: str, before: str, sha: str) -> dict[str, Any] | None:
     """最新の成功PR run、GitHub管理のjob・artifact ID、merge treeと両親を照合する。"""
     prs = [
@@ -81,6 +120,7 @@ def candidate(repo: str, before: str, sha: str) -> dict[str, Any] | None:
     head = pr["head"]["sha"]
     if not re.fullmatch(r"[0-9a-f]{40}", head):
         return None
+    missing_link = False
     for workflow in ("fastapi_ci.yaml", "react_ci.yaml", "supply_chain.yaml"):
         runs = api(
             f"actions/workflows/{workflow}/runs?event=pull_request&head_sha={head}&per_page=1"
@@ -91,19 +131,27 @@ def candidate(repo: str, before: str, sha: str) -> dict[str, Any] | None:
         if (
             run["head_sha"] != head
             or run["head_branch"] != pr["head"]["ref"]
-            or not any(
-                link["number"] == pr["number"]
-                and link["base"]["ref"] == "main"
-                and link["head"]["sha"] == head
-                for link in run["pull_requests"]
-            )
             or run["head_repository"]["full_name"] != repo
             or run["path"] != f".github/workflows/{workflow}"
             or run["event"] != "pull_request"
             or run["conclusion"] != "success"
             or run["status"] != "completed"
+            or run["updated_at"] > pr["merged_at"]
         ):
             return None
+        links = run["pull_requests"]
+        if links:
+            if (
+                len(links) != 1
+                or links[0]["number"] != pr["number"]
+                or links[0]["base"]["ref"] != "main"
+                or links[0]["head"]["sha"] != head
+            ):
+                return None
+        else:
+            missing_link = True
+    if missing_link and not unique_pr_history(repo, pr["head"]["ref"], pr["number"]):
+        return None
     rid = int(run["id"])
     # 再実行時は別attemptのjobやartifactを混ぜずに通常の全検査を行う。
     if run["run_attempt"] != 1:
