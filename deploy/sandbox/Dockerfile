@@ -45,7 +45,7 @@ RUN mkdir -p /out/licenses/go \
        done
 
 FROM ubuntu:24.04@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3
-LABEL org.opencontainers.image.version="3.0.3"
+LABEL org.opencontainers.image.version="3.0.4"
 
 COPY --from=apt-ca /etc/ssl/certs/ca-certificates.crt /tmp/soj-apt-ca.pem
 COPY ci/prepare_apt.sh /tmp/soj-prepare-apt.sh

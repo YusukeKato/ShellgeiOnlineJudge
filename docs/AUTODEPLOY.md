@@ -1,60 +1,31 @@
-# main pushからの本番自動更新
+# main からの自動配備
 
-既存の本番サーバへGitHub ActionsからSSM経由でSSH接続し、CIで検証した5 imageを配備します。
-転送する`runtime.tar`自体の署名とhashを検証し、rootless Dockerが読み込みます。
-転送はrsyncで、前回成功時に本番へ残した`runtime.tar`を基準に変更部分だけを送ります。
-転送時間とhost更新時間、rsyncの`--stats`（実際に送った`Literal data`と基準から再利用した`Matched data`）は配備jobのログで確認できます。
-DB migrationとsandbox更新を含み、サービス停止から起動確認まで一時停止します。
-この運用ではDBの消失を許容し、DB・role・設定fileの自動バックアップは作りません。
-既存DB volumeは通常の更新で維持しますが、障害時に更新前のデータへ戻せる保証はありません。
-初回構築は[本番デプロイ手順](./PRODUCTION.md)、CIの検査内容は[CI文書](./CI.md)を参照してください。
-旧リスク受容・誤検出例外policyは失効し、現在の統合候補では非適用です。
-停止対象の検出がある場合はCIが失敗し、自動更新も停止します。残存リスクと今後の対応は
-[SOJ-022の現在の状況](./security/README.md#soj-022の現在の停止対象)を参照してください。
+**更新中は一時停止します。** DB の移行を含み、通常は既存ボリュームを維持します。
+DB・ロール・設定の自動バックアップはありません。データ消失を許容できない場合は [手動のバックアップと復旧](PRODUCTION.md#バックアップと監視) を先に確認してください。
+
+[初回構築](PRODUCTION.md) → [サーバの準備](#1-本番サーバを準備する) → [GitHub 設定](#2-githubに設定する) → [配備確認](#3-pushして確認する) ／ [失敗時の対応](#4-失敗した場合)
+
+[CI](CI.md) を通過した 5 イメージを SSM 経由の SSH で転送し、`runtime.tar` の署名とハッシュを検証して rootless Docker に読み込みます。
+rsync は前回成功分を基準に差分を転送します。転送量と再利用量は `--stats` の `Literal data` と `Matched data` で確認できます。
 
 ## 1. 本番サーバを準備する
 
-本番が手動デプロイ済みで、公開URLの実行・保存テストが成功していることが前提です。
-専用のrootless Dockerユーザーで作業します。
+手動配備後に公開 URL で実行と保存を確認してから設定します。
+**独自の `docker-compose.override.yml` を使っている場合は開始しないでください。**
+自動配備がこのファイルで各サービスのイメージ ID と runner の `SANDBOX_IMAGE_ID` を固定します。Compose は `.env` よりこちらを優先し、`.env` は変更しません。
 
-1. Git、Python **3.9以上**、rsync、user systemd、rootless Docker・Composeを用意する。
-   rsyncは`command -v rsync`で確認する。Actionsは本番側のrsyncをSSH経由で起動して転送する。
-   cgroup v2とuser lingerは[ホスト設定](./PRODUCTION_HOST.md)に従う。
-   CI imageはLinux amd64用なので、本番も同じarchitectureを使う。
-   `systemd-run --user --wait docker version`が専用ユーザーで成功することも確認する。
-   Docker CLIを独自pathへ導入している場合は、user systemdからも実行できるようにする。
-   更新processの`DOCKER_HOST`が指定済みなら、そのローカルUnix socketを使用する。
-   未指定時は`/run/user/<UID>/docker.sock`を使用し、どちらもrootless・cgroup v2を確認する。
-2. 自動更新機能を含むcommitを本番checkoutにも取得する。作業treeをcleanにし、
-   `.env`、TLS、DB資格情報、`SERVER_URL`が有効な状態にする。
-   mainでもdetached HEADでも使用できるが、対象mainへfast-forwardできる必要がある。
-3. リポジトリ内に更新管理directoryを作る。
-   下記pathは実環境に置き換える。専用ユーザー所有・mode 700にする。
+1. Linux amd64 に Git、Python 3.9 以上、rsync、user systemd、[rootless Docker・Compose、cgroup v2、linger](PRODUCTION_HOST.md) を用意します。
+   専用ユーザーで `command -v rsync` と `systemd-run --user --wait docker version` を確認します。更新処理は `DOCKER_HOST` のローカルソケット（既定 `/run/user/<UID>/docker.sock`）で rootless と cgroup v2 を確認します。
+2. 自動配備対応版を取得し、作業ツリーに変更がなく main へ早送りできること、`.env`・TLS・DB 資格情報・`SERVER_URL` が有効なことを確認します。
+3. 専用ユーザーで管理ディレクトリを作ります。パスは実環境に合わせます。
 
 ```sh
-cd /home/soj/ShellgeiOnlineJudge
-mkdir -m 700 .soj-deploy
+cd /home/soj/ShellgeiOnlineJudge && mkdir -m 700 .soj-deploy
 ```
 
-4. Actions専用のSSH鍵を管理端末で作り、公開鍵を本番ユーザーの`~/.ssh/authorized_keys`へ登録する。
-   鍵の行には`restrict`を付け、PTY・port forwarding・agent forwardingを許可しない。
-   この鍵は本番更新とrootless Dockerの操作権限を持つ。通常の管理用鍵と共用しない。
-5. EC2に`AmazonSSMManagedInstanceCore`付きIAMロールを割り当て、SSM Agentを起動する。
-   AWSコンソールのSession Managerで接続できることを確認する。
-   EC2からSSMへのHTTPS通信が必要。Actions用にSSHのinbound許可を追加する必要はない。
-   SSHサーバは起動したままにする。Actionsは`AWS-StartSSHSession`でSSHとrsyncを通す。
-6. ホスト鍵のfingerprintを本番コンソール等で照合し、`known_hosts`の行を用意する。
-   hostname欄は接続先の**EC2 instance ID**にする。標準外portでは`[i-...]:port`形式。
-   以前のドメイン名の行はそのままでは一致しない。公開鍵部分は同じ本番host鍵を使用する。
-   実行時の無検証`ssh-keyscan`は使用しない。
-
-SSMの対話接続で`ssm-user`から`sudo -iu soj`できることとは別に、Actions専用SSH鍵が
-`soj`へ直接認証できる必要があります。自動更新では`ssm-user`を使いません。
-
-既存の`docker-compose.override.yml`を独自に使っている環境では、自動更新を開始しないでください。
-自動更新はこのfileを専有し、backend・runner・frontend・DB・migrateのimage IDと
-runnerの`SANDBOX_IMAGE_ID`を固定します。通常の`./deploy/rootless-compose.sh`もこれを読みます。
-`.env`の旧sandbox IDよりoverrideが優先され、`.env`自体は書き換えません。
+4. 管理端末で Actions 専用 SSH 鍵を作り、本番ユーザーの `~/.ssh/authorized_keys` に `restrict` 付きで登録します。PTY と転送は禁止です。管理用鍵と共用せず、`ssm-user` を介さずに認証できることを確認します。
+5. EC2 に `AmazonSSMManagedInstanceCore` 付きロールを割り当て、SSM Agent と SSH サーバを起動します。Session Manager の接続を確認します。SSM へ HTTPS で接続し、`AWS-StartSSHSession` を使うため SSH の受信許可は追加しません。
+6. 本番コンソールでホスト鍵の指紋を照合します。`known_hosts` のホスト名はインスタンス ID（標準外ポートは `[i-...]:port`）です。未検証の `ssh-keyscan` は使いません。
 
 ## 2. GitHubに設定する
 
@@ -112,7 +83,12 @@ backendの`SERVER_URL`は本番`.env`に設定した公開HTTPS originを使用�
 
 ## 3. pushして確認する
 
-有効化後は、レビュー済み変更をmainへpushします。通常は追加操作不要です。
+**完了の目印**　`Production deploy` が成功し、`.soj-deploy/current.json` のコミットとイメージ ID が対象に一致します。
+公開 API で `printf smoke-ok` を実行し、ログを 1 件以上保存します。`wrong_answer` でも正常です。
+[配備不要の文書変更](CI.md#文書だけの変更) や古い候補の取り下げとは区別してください。
+
+<details>
+<summary>Actions と本番ホストが行う処理</summary>
 
 1. Python・React・Supply Chainの**同じcommitのmain push run**がすべて成功するまで待つ。
    本番更新を確認できた最新commitとの差分が文書だけなら、ここで配備を省略する
@@ -128,9 +104,7 @@ backendの`SERVER_URL`は本番`.env`に設定した公開HTTPS originを使用�
 8. 本番の`.soj-deploy/current.json`を読み戻し、対象commitへ更新されていれば
    `Record completed production update` stepを実行する。次回以降の文書だけの変更の判定基準になる。
 
-Actionsの`Production deploy`が成功し、本番の`.soj-deploy/current.json`に対象commitとimage IDが
-記録されたことを確認します。スモークテストは実行ログを1件以上保存します。
-問題の正答ではないため`wrong_answer`でも正常です。
+</details>
 
 CI失敗・署名不一致では本番へ接続しません。待機中や転送後にmainが進んでいた場合は古い候補を
 取り下げます。実行中の更新を新しいpushでキャンセルせず、host側のlockでも同時更新を拒否します。
@@ -154,26 +128,21 @@ cat .soj-deploy/FAILED
 ./deploy/rootless-compose.sh ps -a
 ```
 
-停止前の失敗ではサービスを停止しません。ただしimageの取り込みやcheckoutのfast-forwardまで
-完了している場合があります。停止後の失敗ではfrontend/backendの停止を試み、`FAILED`を残して
-後続の自動更新を拒否します。Docker daemon自体の障害時には、実際に受付が停止したかも確認します。
-disk障害で記録できない場合も停止を試みますが、記録fileの有無だけでは更新の成否を判定しないでください。
+| 失敗した時点 | 対処 |
+| --- | --- |
+| 停止前 | サービスは停止しません。イメージの読み込みと Git の早送りがどこまで済んだか確認します |
+| 停止後 | frontend と backend の停止を試み、`FAILED` で後続の配備を止めます。ディスクや Docker の異常時は記録の有無に頼らず、実際の受付状態も確認します |
 
-DB schemaとrole変更は途中まで反映され得るため、旧imageへ自動で戻しません。
-まずjournalと`.soj-deploy/FAILED`で失敗段階を確認し、設定やmigrationの原因を修正します。
-データの復元用バックアップはありません。既存DBで復旧できない場合は、停止状態で
-対象DB volumeを特定し、データ消失を伴うDB再作成を手動で行います。
-自動更新scriptはDB volumeの削除・初期化を行いません。
-復旧と公開経路テストが成功し、実行中unitがないことを確認してから`FAILED`を作業記録へ移し、
-自動更新を再度有効化します。記録だけを消してmigrationを繰り返さないでください。
+DB のスキーマや権限が途中まで変わるため、自動で旧版には戻しません。journal と `FAILED` を照合し、設定や移行処理を修正します。
+**DB の再作成はデータを失います。** 自動配備はボリュームを削除・初期化しません。既存 DB で復旧できない場合のみ、停止中に対象を特定し、手動復旧を判断します。
 
-成功した回の転送archiveは`.soj-deploy/basis/runtime.tar`へ移し、次回の差分転送の基準として1世代だけ残します。
-前回の基準は置き換えます。失敗した回のarchiveは基準にせず、`incoming-*`に残します。
-基準を残せない場合（directoryの所有者・modeの不一致、symlink、disk障害等）は今回のarchiveを削除し、次回は全量転送になります。
-基準は転送量を減らすだけで、組み立てたarchiveも毎回署名済みrecordのSHA-256と照合します。
-基準を削除しても次回が全量転送になるだけで、配備の安全性は変わりません。
-失敗時のarchiveと旧imageは自動削除しないため、復旧に必要な世代と容量を確認して運用者が保存期間を管理してください。
-本番に新旧image、転送中のarchive、差分転送の基準archiveを同時に保持できる空き容量が必要です。
+復旧と公開経路のテストに成功し、実行中の unit がないことを確認してから `FAILED` を作業記録に移し、自動配備を有効に戻します。記録だけを消して再試行しないでください。
+
+### 転送ファイルと容量
+
+新旧イメージ・転送中のファイル・前回成功分が同時に収まる容量を確保します。
+`.soj-deploy/basis/runtime.tar` は成功した直近 1 世代だけを保持します。安全に保存できなければ今回分を削除し、次回は全量転送します。毎回、署名済みの SHA-256 と照合します。
+失敗分は `incoming-*` に残ります。旧イメージとともに復旧に必要な世代を確認し、保管期間を管理してください。
 
 ## 検証と保証範囲
 

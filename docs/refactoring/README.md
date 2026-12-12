@@ -1,41 +1,14 @@
-# ShellgeiOnlineJudge v3.0.0 Refactoring Tracker
-
-## Purpose
-
-この文書は、ShellgeiOnlineJudge v3.0.0リファクタリングの計画、優先順位、
-進捗、完了commit、設計判断を追跡する正本です。
-各R3 unitの開始、レビュー依頼、承認、commit、計画変更に合わせて更新し、
-unitの実装が完了したのにtrackerだけが古い状態を残さないでください。
-
-この文書は、現在の実装仕様やsecurity modelの正本ではありません。
-現在の仕様はrepository内のコードと設定、
-[SECURITY.md](../../SECURITY.md)、[セキュリティ課題tracker](../security/README.md)、
-[開発手順](../DEVELOPMENT.md)、[本番運用](../PRODUCTION.md)を参照してください。
-実装開始時にはbaseline以降の差分と、関連文書の最新状態を再確認してください。
+# v3.0.0 への移行記録
 
 ## Status summary
 
-- Target version: `3.0.0`
-- Baseline: `2.8.0`
-- Baseline commit: `991ef334f2785cce81a2e33206ec1f00f3487c9b`
-- Baseline commit subject: `docs: update maintenance history`
-- Baseline date: 2026-08-25
-- Overall status: `Release-scope refactoring completed`
-- Total refactoring units: 31
-- Ready: 0
-- Planned: 0
-- Pending (`Ready` + `Planned`): 0
-- In Progress: 0
-- Review: 0
-- Completed: 31
-- Blocked: 0
-- Deferred: 0
-- Superseded: 0
+2.8.0（2026-08-25、`991ef334f2785cce81a2e33206ec1f00f3487c9b`）からの移行は全 31 項目でレビュー・コミット済みです。
+[当時の挙動](legacy-behavior.md) · [項目一覧](#roadmap-overview) · [現行の手順](../../README.md) · [リリース](../RELEASE.md)
 
-`2.8.0`は今回の計画で宣言されたproduct baselineです。
-製品versionの正本・転記先・更新手順はR3-027で整備し、
-[リリース準備](../RELEASE.md)に記載しています。
-R3-030のGIF表示も完了し、全31項目をレビュー承認・commit済みです。
+以下の計画・未決事項・作業規則は移行当時の記録です。
+
+<details>
+<summary>目標・方針・優先順位の定義</summary>
 
 ## Goals
 
@@ -150,6 +123,8 @@ cleanup、documentation、obsolete asset、release整合などの低優先度項
 依頼者のreview前に`Completed`へ変更しません。
 Codexが実装とtestを終えた時点は`Review`です。
 
+</details>
+
 ## Roadmap overview
 
 | ID | Priority | Status | Phase | Title | Dependencies | Completion commit |
@@ -189,6 +164,9 @@ Codexが実装とtestを終えた時点は`Review`です。
 Size estimates use `XS` (under about 100 changed lines), `S` (100--250),
 `M` (250--600), and `L` (over 600 or a large mechanical data migration).
 They are planning aids, not acceptance criteria.
+
+<details>
+<summary>A　回帰基準</summary>
 
 ## Phase A — Safe baseline
 
@@ -246,6 +224,11 @@ They are planning aids, not acceptance criteria.
 - Expected tests: judge truth table、problem corpus検査、frontend mock response、既存non-Docker test
 - Size: M
 - Completion: commit `79ca954e3f23ce851aae1812637d5bf5b2371fd0` / date 2026-08-28 / legacy problem corpus, judge behavior, frontend API/display behavior, and known defects characterized
+
+</details>
+
+<details>
+<summary>B　問題と判定</summary>
 
 ## Phase B — Domain / Problem / Judge
 
@@ -315,6 +298,11 @@ They are planning aids, not acceptance criteria.
 - Size: M--L
 - Decision: 比較方式の決定と理由は[review gate一覧](#open-decisions--review-gates)、現行判定規則は[問題データ](../../problems/README.md#schema-v3)を参照
 - Completion: commit `7947640e9ae452c8a41c33391fcc222aee9af5a4` / date 2026-08-30 / schema-selected typed artifacts, strict JPEG/GIF validation, exact-pixel judging, MIME-aware public response and frontend display introduced
+
+</details>
+
+<details>
+<summary>C　実行と API</summary>
 
 ## Phase C — Execution / Application / API
 
@@ -429,6 +417,11 @@ They are planning aids, not acceptance criteria.
   schemaが受け付けないことを回帰testで固定。Python非Docker test 493件、
   ruff、format、mypyが成功。sandbox・Docker・Compose設定は変更していない。
 
+</details>
+
+<details>
+<summary>D　画面</summary>
+
 ## Phase D — Frontend
 
 ### R3-019: Introduce typed frontend API client
@@ -492,6 +485,11 @@ They are planning aids, not acceptance criteria.
   （Node.js 22.23.2 / Yarn 1.22.22）で現ソースを一時コピーし、frontend test 35件、
   format、lint、typecheck、production buildが成功。二重送信・abort・response raceの
   既存testも成功。backend contract・sandbox変更がないためPython/Docker問題回帰は未実行
+
+</details>
+
+<details>
+<summary>E　実行環境・依存・E2E</summary>
 
 ## Phase E — Runtime / Supply Chain / E2E
 
@@ -578,6 +576,11 @@ They are planning aids, not acceptance criteria.
   到達性・false positiveの評価と更新はSOJ-022へ登録し、R3-025では既存検出のbaseline化やignore追加を行っていない。
 - Completion: commit `7b779b3` / date `2026-09-05` / note 依頼者のreview・commit承認により完了。検出済み脆弱性とGitHub上の運用確認はSOJ-022・SOJ-019で継続追跡する。
 
+</details>
+
+<details>
+<summary>F　整理と公開</summary>
+
 ## Phase F — Cleanup / Release
 
 ### R3-029: Organize shared, backend, and runner packages
@@ -657,6 +660,11 @@ They are planning aids, not acceptance criteria.
   実機iOS/Android・ソフトウェアキーボード、本番反映は未確認。
 - Completion: commit `118ba5d3e67a1a65c91bc56e99237ceff8f9e13c` / date `2026-09-06` / note 依頼者によるローカル画面確認・文言と配置の修正レビュー承認後にcommit。検証結果は上記参照
 
+</details>
+
+<details>
+<summary>画像表示・設計判断と残課題</summary>
+
 ## Generated image display
 
 ### R3-030: Support display of generated GIF artifacts
@@ -729,6 +737,11 @@ security課題のseverity、詳細な防御、残存リスクは
 | Runtime matrix | 宣言範囲に含むPython 3.14でtimeout/concurrency testが失敗し、CIとproduction Pythonも異なる | R3-004 |
 | Versioning | product baseline、tag、Python package、frontend package、UI環境変数にversion driftがある | R3-027 |
 | Validation depth | backend/frontend/full Composeを通す自動E2Eと十分なfrontend behavior testがない | R3-005、R3-024、R3-025 |
+
+</details>
+
+<details>
+<summary>当時の更新規則と履歴</summary>
 
 ## Unit update rules
 
@@ -835,3 +848,5 @@ Git履歴と重複する細かな文言修正ではなく、計画の節目だ�
 | 2026-09-05 | R3-026 obsolete code, assets, scripts, and dependencies removed after reference audit; planned validation passed; moved to `Review` | - |
 | 2026-09-05 | R3-026 approved and recorded as `Completed` | `ef4cb22` |
 | 2026-09-06 | R3-027 approved and recorded as `Completed`; all 29 R3 units complete; hosted verification and production release remain pending | `c7b2b52` |
+
+</details>

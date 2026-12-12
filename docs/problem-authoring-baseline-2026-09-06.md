@@ -1,11 +1,7 @@
 # 問題作成の過去調査（2026-09-06）
 
-この文書は、問題作成方針を検討した当時の調査記録です。
-対象はcommit `31d911ea34458dcb4e55cf35762be345d8ef28af`であり、
-問題数、コマンドの集計、問題への評価は、その時点のデータについて記したものです。
-YAMLへのリンクも対象commitに固定しています。現行問題の仕様や評価の裏付けには使わず、
-現在の[問題作成ガイド](problem-authoring.md)と[設計記録](problem-design-notes.md)を参照してください。
-この移動に伴う過去集計の再実施はしていません。
+調査対象は [31d911e](https://github.com/YusukeKato/ShellgeiOnlineJudge/tree/31d911ea34458dcb4e55cf35762be345d8ef28af) です。リンク先の YAML も当時の版です。再集計はしていません。
+現在の作問には [作問ガイド](problem-authoring.md) と [設計記録](problem-design-notes.md) を使います。
 
 ## 既存問題から分かること
 
@@ -16,6 +12,9 @@ YAMLへのリンクも対象commitに固定しています。現行問題の仕�
 STANDARD-00000003・05〜51、PRACTICE全36問、IMAGE全5問はこの調査後に改訂しました。
 以下の旧問題への評価は調査時点のもので、
 改訂後の学習意図は[設計記録](problem-design-notes.md)を参照してください。
+
+<details>
+<summary>カテゴリとコマンドの分布</summary>
 
 ### 構成と偏り
 
@@ -51,6 +50,8 @@ fixtureなしでも、問題文の条件や環境内のデータを使う問題�
 列の入れ替えや文字から行への変換はありますが、2つのデータの集合演算・キー結合は手薄です。
 複数fixtureを使う問題もなく、ファイル探索は主にShellGeiDataを対象にしています。
 
+</details>
+
 ### 設計の参考になる例
 
 | 既存問題 | 解法の核と評価 | 新しい設計で気を付けること |
@@ -63,6 +64,9 @@ fixtureなしでも、問題文の条件や環境内のデータを使う問題�
 | [STANDARD-00000009：日記の並べ替え](https://github.com/YusukeKato/ShellgeiOnlineJudge/blob/31d911ea34458dcb4e55cf35762be345d8ef28af/problems/v3/STANDARD-00000009.yaml) | 複数行の記録を一時的に1行へまとめ、並べ替えて戻す発想がある | 本文中の空白を扱えるか、日時の昇順・降順はどちらかを明記する。既存参照解答は空白で分割し、日付の降順にする |
 | [STANDARD-00000012：ビットの反転](https://github.com/YusukeKato/ShellgeiOnlineJudge/blob/31d911ea34458dcb4e55cf35762be345d8ef28af/problems/v3/STANDARD-00000012.yaml) | `tr 01 10`による文字集合の対応。1コマンドでも、逐次置換とは違う学びがある | コマンド数を増やすための前処理を付け足さない |
 | [STANDARD-00000044：文字列の検索](https://github.com/YusukeKato/ShellgeiOnlineJudge/blob/31d911ea34458dcb4e55cf35762be345d8ef28af/problems/v3/STANDARD-00000044.yaml) | ファイルの探索、内容の検索、名前の抽出をつなぐ | 外部データの版、出力順、ファイル名の空白などを確認する |
+
+<details>
+<summary>当時の練習問題と重複の評価</summary>
 
 ### 基礎練習・重複・見直しの観点
 
@@ -89,3 +93,5 @@ fixtureなしでも、問題文の条件や環境内のデータを使う問題�
 
 これらは今後の設計判断の材料です。このガイドの追加を理由に既存問題を削除・改題したり、
 参照解答をまとめて書き換えたりしません。
+
+</details>

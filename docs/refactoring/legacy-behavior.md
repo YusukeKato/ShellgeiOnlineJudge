@@ -1,10 +1,6 @@
-# v3移行前のbehavior baseline
+# v3 移行前の挙動と回帰テスト
 
-## 目的
-
-この文書は、R3-005で固定した移行前の回帰基準と、v3で修正した旧挙動の対応記録です。
-現在のAPI仕様は[Public API](../API.md)、判定規則は[問題データ](../../problems/README.md)、
-画面の状態・表示は[frontend README](../../frontend/README.md)を正本とします。
+R3-005 で固定した旧仕様の記録です。現行仕様は [API](../API.md)・[判定](../../problems/README.md)・[画面](../../frontend/README.md) を参照してください。
 
 ## 保持している回帰基準
 

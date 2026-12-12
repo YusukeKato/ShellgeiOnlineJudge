@@ -1,23 +1,20 @@
 # 本番デプロイ手順
 
-専用ユーザーのBash・rootless Dockerで操作します。コマンドはリポジトリのルートで実行してください。
-**各手順が成功してから次へ進みます。更新に`down`やvolume削除は不要です。**
+通常の main 更新は [自動配備](AUTODEPLOY.md) を使います。以下は初回構築・手動更新・復旧の手順です。
 
-| 今回の作業 | 実施する順序 |
+**専用ユーザーの Bash と rootless Docker を使い、リポジトリのルートで各手順の成功を確認してから進みます。**
+更新に `down` やボリューム削除は不要です。先に [バックアップ](#バックアップと監視) と [復旧方法](#ロールバック) を確認してください。
+
+| 作業 | 進め方 |
 | --- | --- |
-| 初めて構築する | [初回準備](#初回準備) → [作業開始](#作業開始) → [設定](#本番用の設定) → [ビルド](#ビルド) → [反映](#db更新とサービス起動) → [動作確認](#動作確認) |
-| 既存サーバを更新する | [作業開始](#作業開始) → [更新デプロイ](#更新デプロイ) |
-| main pushで自動更新する | [SSH自動更新の初回設定・障害対応](./AUTODEPLOY.md) |
-| エラーが出た | [失敗した場合](#失敗した場合) |
-| OS・公開経路・証明書を設定する | [ホスト設定](./PRODUCTION_HOST.md) |
-| 製品リリースを準備する | [リリース準備](./RELEASE.md) |
-
-更新前に[ロールバック](#ロールバック)と[バックアップ方針](#バックアップと監視)も確認してください。
-起動後の継続運用は[日常の確認](#日常の確認)、
-[runnerとは独立したsandbox監視](#runnerとは独立したsandbox監視)、
-imageの保守は[imageの更新と検証](#imageの更新と検証)を参照してください。
+| 初回 | [準備](#初回準備) → [接続確認](#作業開始) → [設定](#本番用の設定) → [ビルド](#ビルド) → [起動](#db更新とサービス起動) → [確認](#動作確認) |
+| 手動更新 | [接続確認](#作業開始) → [更新](#更新デプロイ) → [失敗時の対応](#失敗した場合) |
+| 保守 | [日常点検](#日常の確認) · [sandbox 監視](#runnerとは独立したsandbox監視) · [イメージの更新](#imageの更新と検証) · [リリース](RELEASE.md) |
 
 ## 初回準備
+
+<details>
+<summary>新しいホストでリポジトリを準備する</summary>
 
 1. [ホスト設定](./PRODUCTION_HOST.md)で専用VM・専用ユーザー、rootless Docker、cgroup、TLS、外側proxy・firewallを準備する。
 2. ホストにGit、curl、Python 3、OpenSSLを用意する。Composeでのbuild・起動にPoetryは不要。
@@ -39,6 +36,8 @@ cd ShellgeiOnlineJudge
   git log -1 --oneline
 )
 ```
+
+</details>
 
 ## 作業開始
 
@@ -268,6 +267,8 @@ GIF表示に対応する更新ではbackend・runner・frontendを同じcommit�
 
 ## 更新デプロイ
 
+旧構成から移行する場合は、先に [設定の違い](#旧構成から更新する場合) を確認します。
+
 [作業開始](#作業開始)を実施してから、次の順で進めます。
 
 1. 旧commit、稼働image ID、sandbox IDを運用記録に残す。旧imageは保持する。
@@ -308,7 +309,7 @@ fast-forwardできない場合は停止して差分を確認し、強制checkout
 
 | 変更内容 | 次の作業 |
 | --- | --- |
-| 文書のみ | Git更新で終了。サービスのbuild・再起動は不要 |
+| [イメージに入らない文書のみ](CI.md#文書だけの変更) | Git 更新で終了。`problems/README.md` など配信する文書は次の行に従う |
 | コード・問題・依存・Dockerfile・Compose・環境変数 | [設定](#本番用の設定)の差分を反映 → [ビルド](#ビルド) → [DB更新と起動](#db更新とサービス起動) → [動作確認](#動作確認) |
 | sandbox更新 | 上記に加え[候補imageを検証してIDを保存](#sandbox専用image) |
 | host側proxy・firewall・証明書 | [ホスト設定](./PRODUCTION_HOST.md)を別途反映 |
@@ -318,6 +319,9 @@ Git更新・build・`restart`だけでは、稼働コンテナは新しいimage�
 
 ### 旧構成から更新する場合
 
+<details>
+<summary>DB 権限・接続先・ソケット設定の移行</summary>
+
 | 旧構成 | 更新前に行うこと |
 | --- | --- |
 | backendがDB管理ユーザーで動く | 旧URLを`MIGRATION_DATABASE_URL`へ移し、`DATABASE_URL`には新しい通常用ユーザー・別passwordを設定する。既存の`POSTGRES_*`・DB volumeは維持 |
@@ -326,6 +330,8 @@ Git更新・build・`restart`だけでは、稼働コンテナは新しいimage�
 
 `.env`の`POSTGRES_*`を変えても、既存DB内のユーザー・passwordは変わりません。
 管理処理は既存の特権ユーザーを通常用へ降格しません。またPUBLIC権限も変更するため、他用途と共有するDBへ適用しません。
+
+</details>
 
 ## 失敗した場合
 
@@ -503,6 +509,9 @@ CA更新時は[host側の更新](./PRODUCTION_HOST.md#外部tls接続のca更新
 
 ### PostgreSQL派生image
 
+<details>
+<summary>PostgreSQL イメージの更新時に確認すること</summary>
+
 DBは[`deploy/postgres/Dockerfile`](../deploy/postgres/Dockerfile)から`soj-db:local`をbuildします。
 公式entrypoint・PostgreSQLのmajor version・`PGDATA`を継承し、CAと必要なruntime libraryを固定versionで更新、
 gosuを修正版Goで再buildします。packageと固定値の正本は上記Dockerfileです。compiler・source・build cacheは実行imageへ含めません。
@@ -519,3 +528,5 @@ PostgreSQL 15.20への更新は同一major内なのでdump/restoreを必須と�
 本番に追加された拡張・indexまで不在と断定しません。実catalogと運用履歴から対象を判断し、
 無条件のREINDEXや`composite_type_mismatch`の無効化は行いません。
 互換性testの旧imageは検査用の固定baselineであり、本番の復帰先は更新前の承認済みimage記録から選びます。
+
+</details>

@@ -29,7 +29,7 @@ FROM build-tools AS runner-dependencies
 RUN poetry install --only main,runner --no-root --no-interaction --no-ansi
 
 FROM python-base AS runtime-common
-LABEL org.opencontainers.image.version="3.0.3"
+LABEL org.opencontainers.image.version="3.0.4"
 
 # backend・runner共通の最終イメージにDebianの修正済みPCRE2・glibc・zstd・OpenSSLを収録する。
 RUN apt-get update \

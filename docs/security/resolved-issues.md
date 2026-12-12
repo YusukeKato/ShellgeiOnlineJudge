@@ -1,9 +1,6 @@
 # 解決済み課題と部分対応の検証記録
 
-この文書はsecurity課題への対応commitと、その当時の検証結果を保持する記録です。
-記録中の未実施・未確認の記述も当時の範囲を示します。本番の現在状態を確認したものではありません。
-現在の課題と残存リスクは[セキュリティ課題の入口](./README.md)、
-現行仕様は[SECURITY.md](../../SECURITY.md)を参照してください。
+対応時点のコミット・テスト・未確認範囲を記録しています。本番の現況は [課題一覧](README.md) と [仕様](../../SECURITY.md) を基に別途確認してください。
 
 - [解決済み課題の一覧](#resolved-issues)
 - [SOJ-011: DB runtime roleの分離](#soj-011-db-runtime-roleの分離)
@@ -55,6 +52,9 @@ daemon単独のsandbox有効期限等の残存経路は、
 
 ### SOJ-011: DB runtime roleの分離
 
+<details>
+<summary>DB 権限分離の検証</summary>
+
 Status: Resolved（依頼者のreview承認後に`4eec07b`でcommit済み）。
 
 2026-09-05、repository上の権限分離を実装・検証しました。本番DBの変更は実施していません。
@@ -78,7 +78,12 @@ Status: Resolved（依頼者のreview承認後に`4eec07b`でcommit済み）。
   GitHub CI・本番移行は未実施。SOJ-006の同一daemon上の影響範囲は別課題として維持する。
   SOJ-020のDB公開は後続の下記対応で解決した。
 
+</details>
+
 ### SOJ-020: DBのhost port廃止と接続設定の必須化
+
+<details>
+<summary>DB の公開ポート廃止と接続設定の検証</summary>
 
 Status: `Resolved`（2026-09-05、依頼者のreview承認後に`17e8ee7`でcommit済み）。
 SOJ-011で内部network上の管理serviceが整ったため、DB管理手段を理由とする延期を解除しました。
@@ -97,6 +102,8 @@ SOJ-011で内部network上の管理serviceが整ったため、DB管理手段を
 設定と管理手順は[DBへの管理アクセス](../DEVELOPMENT.md#dbへの管理アクセス)、
 本番で既存client・backup・監視を切り替える手順は[更新デプロイ](../PRODUCTION.md#更新デプロイ)を参照してください。
 DB schema・保存内容・APIは維持します。host portの廃止は、rootless daemonやhostの管理者からのDB隔離を保証しません。
+
+</details>
 
 ## SOJ-002: ホスト監視CLIの部分対応
 

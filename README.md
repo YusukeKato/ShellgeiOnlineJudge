@@ -1,62 +1,39 @@
 # SHELLGEI ONLINE JUDGE
 
-SHELLGEI ONLINE JUDGE is a shell one-liner playground: https://shellgei-online-judge.com/
-
-シェル芸オンラインジャッジはシェル芸で問題を解いて遊ぶウェブアプリです。
-ブラウザから入力されたコマンドを専用runnerがrootless Dockerのsandboxで実行し、
-出力、画像、判定結果をfrontendへ返します。
+[シェル芸オンラインジャッジ](https://shellgei-online-judge.com/) は、シェルコマンドで問題を解く Web アプリです。
 
 ## 初めて開発する方へ
 
-1. [開発手順の目的別入口](./docs/DEVELOPMENT.md#目的別の入口)で、検査だけ行うか、全体を起動するかを選びます。
-2. 変更対象の[backend](./backend/README.md)・[frontend](./frontend/README.md)を読み、責務と変更箇所を確認します。
-3. API変更は[API仕様](./docs/API.md)、問題変更は[作問ガイド](./docs/problem-authoring.md)、実行・隔離の変更は[SECURITY.md](./SECURITY.md)を確認します。
-4. [変更の反映と検査](./docs/DEVELOPMENT.md#変更を反映する)に従って、レビュー可能なdiffと検証結果を用意します。作業・commitの規約は[AGENTS.md](./AGENTS.md)を参照してください。
-
-Compose・sandboxの実行にはrootless Dockerが必須です。提出コマンドをホストやbackendのshellで実行しないでください。
-Docker socket、資源制限、timeoutと回収、ログの保持と既知の限界は[セキュリティモデル](./SECURITY.md)を正本とします。
-Dockerを使わない検査は、Docker・DB・TLSの準備なしで実行できます。
+- **検査だけ**なら [Python](docs/DEVELOPMENT.md#ホストでの検査) または [frontend](docs/DEVELOPMENT.md#frontendをホストで検査する場合) から。Docker・DB・TLS は不要です。
+- **全体を起動する**なら [開発手順](docs/DEVELOPMENT.md#目的別の入口) に沿って rootless Docker を準備します。
+- 変更前に [作業規約](AGENTS.md)、変更後に [反映方法](docs/DEVELOPMENT.md#変更を反映する) と [検査一覧](docs/DEVELOPMENT.md#変更内容に応じた検査) を確認してください。
 
 ## 全体の構成
 
-ブラウザはfrontendのnginxを経由して公開backend APIへ接続します。
-backendは問題を取得し、内部runnerに実行を依頼して、結果を判定・DB保存します。
-Docker socketを持つのはrunnerだけで、提出ごとの処理はsandbox内で実行します。
-コードの入口と依存方向は[backendの構成](./backend/README.md#主な構成)、UIの入口は[frontendの構成](./frontend/README.md#主な構成)を参照してください。
+[画面と nginx](frontend/README.md) → [公開 API](docs/API.md) → [backend](backend/README.md) → runner → [sandbox](deploy/sandbox/README.md)
+
+runner だけが Docker ソケットを使います。提出ごとに隔離して実行し、backend が結果を判定して DB に保存します。
+**提出コマンドや回答例をホストや backend で実行しないでください。**
 
 ## 開発・仕様の文書
 
-| 文書 | 対象 | 内容 |
-| --- | --- | --- |
-| [開発環境](./docs/DEVELOPMENT.md) | 開発者 | 目的別の準備、検査、Compose起動、変更の反映 |
-| [backend](./backend/README.md) / [frontend](./frontend/README.md) | 開発者 | 各componentの責務、提出経路、変更箇所と検査への入口 |
-| [Public API](./docs/API.md) | API利用者・開発者 | request・response、HTTP statusとcache、上限、legacy互換性 |
-| [Docker統合テスト](./backend/tests/integration/README.md) | 開発者 | 安全な実行条件、検査範囲の選択、必要imageと有効化flag |
-| [問題作成ガイド](./docs/problem-authoring.md) / [設計記録](./docs/problem-design-notes.md) | 問題作成者 | 作問方針、設計・検証手順、各問題の学習意図 |
-| [問題データ](./problems/README.md) | 問題作成者 | 現行YAML、画像、判定、manifestと移行baseline |
-| [セキュリティ](./SECURITY.md) | 開発者・運用者 | 現在のセキュリティモデル、sandbox制限、既知の制約 |
-| [セキュリティ課題](./docs/security/README.md) | 開発者・運用者 | 現在の課題、確認範囲、次の作業と過去の検証記録 |
-| [sandbox image](./deploy/sandbox/README.md) | 開発者・運用者 | 収録コマンド、問題data、画像policy、互換性 |
-| [AGENTS.md](./AGENTS.md) | 開発者・開発支援agent | 変更、検証、文書同期、Git操作の作業規約 |
+| 目的 | 読む順番 |
+| --- | --- |
+| 問題を作る | [設計と提案](docs/problem-authoring.md) → [既存の設計記録](docs/problem-design-notes.md) → [問題データと判定](problems/README.md) |
+| 実行環境を変える | [隔離と制約](SECURITY.md) → [Docker 統合テスト](backend/tests/integration/README.md) |
+| リスクを調べる | [未解決の課題と検証記録](docs/security/README.md) |
 
 ## 運用・公開の文書
 
-| 文書 | 対象 | 内容 |
-| --- | --- | --- |
-| [CI・供給網の検査](./docs/CI.md) | 開発者・運用者 | CI権限、scan、SBOM、provenance、依存更新 |
-| [リリース手順](./docs/RELEASE.md) | 開発者・運用者 | バージョン管理、移行・復帰への入口、公開前確認 |
-| [本番デプロイ](./docs/PRODUCTION.md) | 運用者 | 必要な設定、build、DB更新、起動、動作確認、障害対応 |
-| [main pushからの自動更新](./docs/AUTODEPLOY.md) | 運用者 | CI成功後のSSH配備、初回設定、データ保持方針、障害対応 |
-| [本番ホスト設定](./docs/PRODUCTION_HOST.md) | サーバ管理者 | 初回のrootless Docker、公開経路、TLS、再起動確認 |
-| [deploy](./deploy/README.md) | 開発者・運用者 | デプロイ補助スクリプト |
+| 目的 | 読む順番 |
+| --- | --- |
+| 初回構築 | [ホストと TLS](docs/PRODUCTION_HOST.md) → [本番設定と起動](docs/PRODUCTION.md) → [自動配備](docs/AUTODEPLOY.md) |
+| 変更の公開 | [CI と成果物](docs/CI.md) → [配備の確認](docs/AUTODEPLOY.md#3-pushして確認する) ／ [リリース](docs/RELEASE.md) |
+| 障害対応 | [配備失敗](docs/AUTODEPLOY.md#4-失敗した場合) → [復旧](docs/PRODUCTION.md#ロールバック) ／ [運用スクリプト](deploy/README.md) |
 
 ## 履歴・過去の設計
 
-| 文書 | 内容 |
-| --- | --- |
-| [更新履歴](./UPDATE_HISTORY.md) | 過去のリリースとメンテナンスの履歴 |
-| [v3.0.0リファクタリング記録](./docs/refactoring/README.md) | 完了した31項目の設計判断・検証・commit。現行仕様の正本ではありません |
-| [v3移行前のbehavior baseline](./docs/refactoring/legacy-behavior.md) | 移行前の回帰基準と、v3で修正した旧挙動 |
+[更新履歴](UPDATE_HISTORY.md) · [v3 移行](docs/refactoring/README.md) · [移行前の挙動](docs/refactoring/legacy-behavior.md)
 
 ## 謝辞
 

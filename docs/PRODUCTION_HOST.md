@@ -5,12 +5,9 @@
 
 ## 目次
 
-- [専用ホストとrootless Docker](#専用ホストとrootless-docker)
-- [Amazon Linux 2023の設定例](#amazon-linux-2023の設定例)
-- [公開経路とTLS](#公開経路とtls)
-- [外部TLS接続のCA更新](#外部tls接続のca更新)
-- [証明書の配置と更新](#証明書の配置と更新)
-- [再起動と移行後の確認](#再起動と移行後の確認)
+1. [専用ホストと rootless Docker](#専用ホストとrootless-docker) を用意します。[Amazon Linux 2023 の設定例](#amazon-linux-2023の設定例) も参照してください。
+2. [公開経路](#公開経路とtls)、[外部接続用 CA](#外部tls接続のca更新)、[公開用証明書](#証明書の配置と更新) を設定します。
+3. [再起動・移行後の確認](#再起動と移行後の確認) を行います。
 
 ## 専用ホストとrootless Docker
 
@@ -21,9 +18,8 @@
 - runnerは1 instanceで運用する。replicaを増やすと実行上限も増える。
 - データを保持して復旧する運用では、VM・DBのバックアップを別ホストへ保管する。
 
-バックアップを保持する手動運用は[バックアップ方針と手順](./PRODUCTION.md#バックアップと監視)を参照してください。
-[自動更新](./AUTODEPLOY.md)はDB消失を許容し、自動バックアップを作らない別の運用方針です。
-導入前にどちらの復旧方針で運用するかを確認し、バックアップがない状態で更新前のデータへ戻せると扱わないでください。
+データを復元するには [手動バックアップ](PRODUCTION.md#バックアップと監視) が必要です。
+[自動配備](AUTODEPLOY.md) はデータ消失を許容し、バックアップを作成しません。導入前に復旧方針を決めてください。
 
 共通の導入手順は[前提環境](./DEVELOPMENT.md#1-前提環境)と
 [rootless Dockerの設定](./DEVELOPMENT.md#2-rootless-dockerの設定)に従ってください。
@@ -44,6 +40,9 @@ cat "/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.
 rootless Dockerも完全な隔離境界ではありません。[セキュリティモデル](../SECURITY.md)を確認してください。
 
 ## Amazon Linux 2023の設定例
+
+<details>
+<summary>Amazon Linux 2023 を使う場合の設定手順</summary>
 
 この節は**管理者ユーザー**で実行します。Docker CEのpackage repositoryは構成済みとします。
 
@@ -102,6 +101,8 @@ sudo -iu soj env \
 
 以降は専用ユーザーへログインし、[接続先と資源制限の確認](#専用ホストとrootless-docker)を実施します。
 rootfulから移行する場合の停止・撤去は[移行後の確認](#再起動と移行後の確認)に従ってください。
+
+</details>
 
 ## 公開経路とTLS
 

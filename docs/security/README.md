@@ -1,34 +1,253 @@
 # セキュリティ課題と対応状況
 
-## 目次
+[未解決課題](#issue-tracker) · [次の作業](#recommended-next-steps) · [本番での確認](#production-only-verification) · [テスト](#test-coverage) · [過去の調査](#current-baseline)
 
-- [目的](#目的)
-- [照合対象と確認範囲](#current-baseline)
-- [現在の対応状況](#current-security-status)
-- [未解決課題](#issue-tracker)
-- [SOJ-022の確認時点と失効policy](#soj-022の現在の停止対象)
-- [SOJ-002の残存課題](#open-issue-details)
-- [保留理由](#deferred-issues)
-- [本番環境で別途必要な確認](#production-only-verification)
-- [テストの対応表と未確認範囲](#test-coverage)
-- [次の作業](#recommended-next-steps)
-- [作業再開手順](#作業再開手順)
+隔離の仕様は [SECURITY.md](../../SECURITY.md)、運用手順は [本番運用](../PRODUCTION.md) を参照してください。
+以下は記録時点の評価です。対応前に対象コミット・配備版・実機設定を照合します。
 
-## 目的
+## Issue tracker
 
-この文書は、現在のセキュリティ課題、対応状況、優先順位を追跡する正本です。
-後日、開発者や新しいCodexセッションが実装を再開するときの入口として使用します。
+### Open / Partially resolved / Deferred
 
-この文書は、security modelやsandbox仕様そのものの正本ではありません。
-現在の仕様は[SECURITY.md](../../SECURITY.md)、
-本番構成と運用手順は[本番運用](../PRODUCTION.md)を参照してください。
-初回監査時の根拠と検証結果は、
-[2026-08-23監査記録](./audit-2026-08-23.md)に保存しています。
+| 課題 | 優先度・状態 | 残るリスクと次の作業 |
+| --- | --- | --- |
+| [SOJ-022](#soj-022の現在の停止対象) | P1・一部対応（スキャナー分類 High/Critical） | 残存する指摘を公式修正版と照合。対象 main の CI・署名・配備を確認 |
+| [SOJ-002](#open-issue-details) | P1・一部対応（Medium） | runner 停止後の独立した期限強制がない。ホスト監視と通知の接続を確認 |
+| SOJ-006 | P1・保留（Medium） | runner 侵害時に同一 daemon の DB・画面・TLS 鍵に影響。専用ホストか使い捨て VM への分離を検討 |
+| SOJ-012 | P2・一部対応（Medium） | ログ制限ではホスト I/O・DB・イメージ容量を制御できない。専用領域・クォータ・監視を検討 |
+| SOJ-019 | P2・一部対応（Medium） | [CI](../CI.md) の必須検査・レビュー保護、署名・[配備と復旧](../AUTODEPLOY.md) を照合。初期取得時の間接依存と第三者イメージの供給元検証は未完 |
+| SOJ-021 | P3・一部対応（Low） | 非公開の脆弱性報告窓口と受付手順を決定 |
 
-この文書より、現在のコード、設定、テスト、実環境を優先します。
-再開時は各課題が現在も成立するか、必ず再検証してください。
+## Recommended next steps
+
+### 作業再開手順
+
+1. 最新 main と作業ツリーを確認し、[前回の確認範囲](#current-baseline) からの差を調べます。
+2. 成立条件・影響・優先度を再評価し、緊急度の高い項目から対応します。未確認事項と本番固有の条件を区別してください。
+3. [作業規約](../../AGENTS.md) に従って修正・テスト・文書を同期し、結果と未確認範囲を記録します。
+
+## SOJ-022の現在の停止対象
+
+最新の判定は対象コミットの [CI とスキャン結果](../CI.md#scannerと停止条件) で確認します。
+**停止対象 0 件でも、脆弱性がないとは限りません。** 過去の結果や取得失敗を現在の安全性の根拠にしないでください。
+
+## SOJ-022の一時許容と撤去条件
+
+旧リスク受容policyは2026-10-04、旧Python誤検出例外は2026-10-05に失効し、非適用の監査記録として残っています。
+統合候補`e52b19b`の記録では適用0です。policy・専用処理の撤去は未実施で、別の変更としてレビューします。
+[当時の承認条件・影響評価・撤去条件](./dependency-remediation-history.md#soj-022の一時許容と撤去条件)を保存しています。
+現行の期限・実装照合・失効時の挙動は[CI文書](../CI.md#未修正python脆弱性の一時的なリスク受容)を参照してください。
+期限延長・対象拡張を、この履歴を根拠に行わないでください。
+
+## SOJ-022：依存・imageの是正記録
+
+過去の依存・DB・Python・独自sandboxの是正と検証結果は、
+[依存・image是正の記録](./dependency-remediation-history.md#soj-022依存imageの是正記録)へ移しました。
+当時の結果を現在のscan・本番確認として扱いません。
+
+## Resolved issues
+
+解決済み課題の一覧、commit、testとSOJ-011・SOJ-020の詳細は
+[解決済み課題と部分対応の検証記録](./resolved-issues.md#resolved-issues)へ移しました。
+現在の残存経路は[未解決課題](#open--partially-resolved--deferred)で管理します。
+
+## Open issue details
+
+### SOJ-002: runner crash後の独立した期限強制
+
+問題:
+
+- watchdogはrunner process内のthreadであり、runner停止中は期限を強制できません。
+- Docker daemonだけでsandboxを期限切れにする機能は実装していません。
+- runnerが再起動しない場合、sandboxは起動時回収まで残る可能性があります。
+
+重要性:
+
+- Composeの`restart: always`と起動時回収が正常に働けば、残存時間は限定されます。
+- daemon障害やrunner再起動失敗が重なる場合は、回収が遅延します。
+
+現在の防御:
+
+- owner・runner instance labelと一意なcontainer名
+- 同じownerの旧sandboxをpool作成前に削除し、失敗時はrunner起動を拒否
+- containerをcreate直後から管理し、start前の失敗も名前から回収
+- 回収確認不能なcontainer名をprocess内hard capへ保持
+- cleanupの直列化と、実行thread終了後の最終削除
+- Composeの`restart: always`
+- rootless daemonを読み取るホスト監視CLI。runner状態とowner単位のsandbox残存・台数異常・instance混在を検出
+
+不足と次の対応:
+
+- ホスト監視CLIをproductionの定期監視・alertへ接続する（repository上の実装・検証のみ完了）
+- 1 ownerにつきrunnerを1 instanceに限定する
+- runnerとは独立したreaperによる期限強制が必要か運用要件を決定する
+- 独立したreaperを追加する場合は、Docker socket権限の増加と分離方法を先に評価する
+
+想定変更範囲:
+
+- production監視・alert設定
+- 必要と判断した場合のみ、runnerと独立した回収component
+
+[2026-09-05の実装・検証記録](./resolved-issues.md#soj-002-ホスト監視cliの部分対応)を参照してください。
+
+残存リスクを踏まえ、SOJ-002はMedium、P1、Partially resolvedとします。
+
+## Deferred issues
+
+### Architecture変更が必要
+
+- SOJ-006は、runnerを専用hostまたは使い捨てVMへ移す必要があります。
+  現在の内部HTTPは平文・固定URLであり、そのまま別hostへ公開してはいけません。
+
+### Product方針が必要
+
+- SOJ-021の非公開脆弱性報告窓口は、運用判断が必要です。
+
+### CI・運用基盤が必要
+
+- SOJ-019は、構成したCIとSSH promotionの実運用確認、review保護、第三者供給元検証が必要です。
+
+Deferredは不要という意味ではありません。
+必要な前提が整った時点でseverityとpriorityを再評価してください。
+
+## Production-only verification
+
+### 外側reverse proxy、TLS、client IP
+
+- Repository guarantees:
+  - Compose frontendは既定で`127.0.0.1:8443`だけに公開します。
+  - 内部nginxはTLS 1.2/1.3、body・connection・proxy timeoutを設定します。
+  - frontendは第三者script・外部fontを読み込まず、CSPで同一originへ制限します。
+- Development environment verified:
+  - repositoryのnginx設定testとlocal smoke testがあります。
+  - rootless Docker上の実nginxで、CSP、Vite asset配信、第三者script不在を確認しています。
+- Production verification required:
+  - 公開443のTLS設定、証明書更新、HSTS、Host allowlist
+  - upstream証明書検証、実client単位rate/connection limit、XFF trust
+  - client IPを揮発性の受付制御だけに使用し、proxy・WAF・分析基盤へ
+    raw値やhashを保存しないこと
+
+### rootless Docker、kernel、runtime isolation
+
+- Repository guarantees:
+  - wrapperはlocal Unix socket以外とrootful daemonを拒否します。
+  - Composeはrunnerの接続先をUnix socketへ固定し、runnerはrootless・cgroup条件と
+    sandboxの制限実効値を検査します。
+  - runner単体には接続先schemeを拒否する検査はなく、Compose外でもlocal rootless
+    Unix socketを明示する運用が必要です。
+- Development environment verified:
+  - 直近のDocker統合testでrootless・cgroup v2・systemd、resource制限と隔離設定を確認。
+    検証内容は[Docker統合テスト](../../backend/tests/integration/README.md)を参照します。
+- Production verification required:
+  - Docker、containerd、runc、kernelのversionとsecurity update
+  - cgroup delegation、builtin seccomp、AppArmor/SELinuxの実状態
+  - rootless userのsubuid/subgidと、専用VM・専用userの維持
+
+### storage、logging、monitoring、backup
+
+- Repository guarantees:
+  - DB execution logとCompose service logには上限があります。
+  - 現在の制限値は`SECURITY.md`を正本とします。
+- Development environment verified:
+  - retention unit・PostgreSQL integration testを実行しました。
+  - 動的sandboxのlogging driver `none`とPID 1のstdio分離を検証しました。
+- Production verification required:
+  - VM、Docker data、DB volumeの容量・inode quotaとalert
+  - PostgreSQL WAL、autovacuum、backup、restore test
+  - orphan sandbox、Docker error、429、5xx、timeoutの監視
+
+### secretsと権限
+
+- Repository guarantees:
+  - `.env`、TLS key、Git履歴はDocker build contextから除外します。
+  - runner secretはbackendとrunnerだけへ渡します。
+- Development environment verified:
+  - R3-025でGit履歴と現在の作業treeをGitleaksでscanし、検出なし。
+    対象commitと検証範囲は[R3-025の検証記録](../refactoring/README.md#r3-025-harden-ci-and-software-supply-chain-checks)を参照。
+    GitHub上での継続実行は反映後に確認する。
+- Production verification required:
+  - secret生成・rotation・保管、`.env` mode、backup暗号化
+  - GitHub token権限、branch protection、secret scanning、push protection
+  - TLS private keyをrunner daemonの影響範囲から分離できるか
+
+## Test coverage
+
+非Docker検査は[開発手順](../DEVELOPMENT.md#6-テスト)、Dockerの実行条件とコマンドは、
+[Docker統合テスト](../../backend/tests/integration/README.md)を参照してください。
+
+### 不足しているtest
+
+- Docker create応答timeoutとdaemon停止を使うfailure test
+- 外側proxyを含むpublic Host allowlistとsecurity header
+- 対象main SHAでのOIDC署名・required checks・本番配備の実運用確認（統合候補のCIは確認済み）
+- 外側proxyと複数送信元を含む負荷・公平性test
+
+fork bomb、host disk枯渇、daemon停止等は、通常の開発PCで実行しません。
+必要な場合は、watchdogとsnapshot復元を備えた使い捨てVMを使用してください。
+
+<details>
+<summary>検査と実装の対応表</summary>
+
+### 現在存在する重要test
+
+- `backend/tests/test_input_validation.py`
+  - problem ID、path traversal、command長、NUL、extra JSON field
+- `backend/tests/test_container_manager.py`
+  - hard cap、rootless/cgroup fail-closed、create/start失敗、
+    起動時回収、cleanup競合
+- `backend/tests/test_run_shellgei.py`
+  - archive準備、exec、artifact取得、cleanupの失敗、timeout、出力上限、
+    stdout/stderr・終了code分離、invalid UTF-8、NUL、文字数上限、所要時間、
+    実行slot、kill完了待ち、background cleanup
+- `backend/tests/test_runner_boundary.py`
+  - secret、version付き固定schema、response上限、backend/runner分離、
+    problem revision・request ID不一致の拒否
+- `backend/tests/test_runner_http_security.py`
+  - body読込前の認証、認証後body上限、HTTP framing
+- `backend/tests/test_public_api_v3.py`、`test_http_boundary.py`
+  - v3 DTO・HTTP status、内部error非公開、Host・slash・security header
+- `backend/tests/test_database_migrations.py`、`test_execution_log_retention.py`
+  - migration、retention、NUL、commit失敗時rollback、非同期保存・保存失敗時の応答
+- `backend/tests/test_runner_protocol.py`
+  - version 3 request/response JSON往復、未知version・field、構造化resultの
+    status整合性・不変性・合計上限
+- `backend/tests/test_text_judge.py`
+  - text空白規則、literal衝突、終了code・stderr policy、timeout、切り詰め
+- `backend/tests/test_image_judge.py`
+  - JPEG/GIF、欠損・破損・path・MIME、全画素比較、旧先頭除外の回帰
+- `backend/tests/test_problem_repository.py`
+  - 起動時schema・画像・manifest検証、不変lookup、revision再計算
+- `backend/tests/test_nginx_config.py`
+  - nginx directiveの静的確認
+- `backend/tests/integration/test_nginx_admission.py`
+  - 実nginxで、非実行requestと正常requestが
+    共有のsandbox開始枠を消費しないこと
+- `backend/tests/integration/test_docker_executor.py`
+  - 実containerの起動時回収、filesystem、resource、logging、
+    isolation、stdout/stderr・終了code、timeout、画像、状態分離
+- `backend/tests/integration/test_postgres_retention.py`
+  - 実PostgreSQLのmigration・transactional DDL rollback、期間・件数制限、
+    NUL保存、lock timeoutとrollback後の再保存
+- `backend/tests/integration/test_full_problem_regression.py`
+  - manifestに登録された全回答例の判定（画像問題は convert 未収録による wrong_image）
+- `backend/tests/integration/test_runtime_images.py`
+  - build済み本番imageの非root・依存境界・socket group、内部network上の実行・判定・DB保存
+- `backend/tests/integration/test_compose_e2e.py`
+  - 実ComposeのTLS nginx・提出・DB保存、認証/revision拒否、DB/runner停止復帰、browser操作、全問題回帰
+- `backend/tests/test_ci_policy.py`、`test_supply_chain.py`と`ci/`
+  - workflow権限境界、toolの改変・symlink拒否、脆弱性gate、実scannerの検出・異常終了
+- `frontend/src/legacy_behavior.test.jsx`、`playground.test.jsx`
+  - typed API検証、正解・不正解・実行失敗・判定エラー表示、timeout、abort、
+    二重送信と問題選択・提出responseの競合
+
+</details>
 
 ## Current baseline
+
+[初回監査](audit-2026-08-23.md) · [依存更新とスキャン](dependency-remediation-history.md) · [解決済みの課題](resolved-issues.md)
+
+<details>
+<summary>2026 年 10 月の限定照合と確認範囲</summary>
 
 この節は記録済みの照合対象を示します。以降の限定確認で全体監査のbaselineを更新したとは扱いません。
 2026-10-17のDB保存受付の確認は[Current security status](#current-security-status)、
@@ -54,7 +273,21 @@ git log -1 --oneline
 git diff e52b19b780fef0af5a5676c4613707e6127eae7e
 ```
 
+この文書に記録されたscan・修正確認は、次の時点と対象に限ります。最新scanの再実行結果ではありません。
+
+| 記録時点 | 対象と確認範囲 | 残る確認 |
+| --- | --- | --- |
+| 2026-10-11 | gosu・textimgのGo 1.26.9への更新とrootless統合。個別ID・結果は[Go更新記録](./dependency-remediation-history.md#2026-10-11のgo標準library更新) | 記録時点では同一headの全CI成功までmerge・配備を停止 |
+| 2026-10-07 | 統合候補`e52b19b`のsource・5製品で停止対象・例外・リスク受容0。非ブロック指摘は残る。[GitHub CI確認記録](./dependency-remediation-history.md#2026-10-07の統合候補とgithub-ci) | mainの同一SHAのCI・署名・本番配備とは別の結果 |
+
+</details>
+
 ## Current security status
+
+以下の「現在」は各検証時点を指します。現在の対応事項は [課題一覧](#issue-tracker) で管理します。
+
+<details>
+<summary>過去の対応と検証結果（本番の現況を示すものではありません）</summary>
 
 - [12月9日のランタイム更新](./dependency-remediation-history.md#2026-12-09のランタイム更新)
 - [12月5日の依存更新とCI復旧](./dependency-remediation-history.md#2026-12-05の依存更新とci復旧)
@@ -186,278 +419,7 @@ git diff e52b19b780fef0af5a5676c4613707e6127eae7e
 - 本番の外側proxy、kernel、LSM、filesystem quota、監視、backup等は
   repositoryだけでは確認できません。
 
-## Issue tracker
-
-Statusは次の意味で使用します。
-
-- `Resolved`: 現在のコードとテストで合理的に解決を確認
-- `Open`: 未解決で、実装または追加検証が必要
-- `Partially resolved`: 一部の経路は塞いだが残存経路がある
-- `Deferred`: 意図的に後回しとし、理由を記録済み
-- `Cannot verify`: repositoryと現在の環境だけでは判断不能
-
-### Open / Partially resolved / Deferred
-
-- `SOJ-002` — Medium / P1 / Partially resolved
-  - 概要: 起動時回収・Docker失敗時の追跡に加え、独立したホスト監視CLIを実装（`b422b01`でcommit済み）。
-    daemon単独のsandbox有効期限はない
-  - 関連: `backend/soj_runner/container_manager.py`、`backend/soj_tools/sandbox_health.py`
-  - 次: 本番監視への定期実行・alert接続と、独立した期限強制の要否を判断
-- `SOJ-006` — Medium / P1 / Deferred
-  - 概要: runner侵害時の影響が同一daemon上のDB、frontend、TLS鍵へ及ぶ
-  - 関連: `docker-compose.yml`
-  - 次: runner専用hostまたは使い捨てVMへ分離
-- `SOJ-012` — Medium / P2 / Partially resolved
-  - 概要: DB行数・Docker service logは制限したが、host I/O、
-    DB volume、image cacheにquotaがない
-  - 関連: `docker-compose.yml`、`backend/soj_backend/execution_log_retention.py`
-  - 次: 専用filesystem、I/O制御、quota、監視を本番設計へ追加
-- `SOJ-019` — Medium / P2 / Partially resolved
-  - 概要: CI権限・timeout・Action SHA、secret/依存/image scan、SBOMとmain限定provenanceを構成した。
-    同じmain SHAの全CI成功・署名検証後のSSH promotionも構成した。
-    統合候補のGitHub CIは確認済み。本番の署名・配備、required checks・review保護は対象main SHAでの確認が必要で、第三者供給元署名は未導入
-  - 関連: `.github/workflows/`、[CI文書](../CI.md)
-  - 次: 対象main SHAのCIとOIDC署名、required checks・workflow変更のreview保護を確認する。設定変更は別途レビューする。
-    bootstrapの間接依存・第三者imageの供給元検証を整備し、[SSH自動更新](../AUTODEPLOY.md)の実接続と復旧を確認する
-- `SOJ-022` — High/Critical（scanner分類） / P1 / Partially resolved
-  - 概要: Python・Expatと対象OS libraryを修正版へ更新し、統合候補のCIで例外・受容なしの停止対象0を確認。非ブロック指摘は残る
-  - 関連: `pyproject.toml`、`poetry.lock`、`frontend/yarn.lock`、`frontend/Dockerfile`、`deploy/postgres/Dockerfile`、`ci/python-runtime-exceptions.json`、`deploy/sandbox/`、runtime image
-  - 確認: [是正記録](#soj-022依存imageの是正記録)に変更範囲、検出比較、未解決範囲を記載
-  - 次: [現在の検出と検証結果](#soj-022の現在の停止対象)を基に残存指摘と公式修正版を再評価し、mainの同一SHAのCI・署名・本番反映を確認する。
-    [失効した旧policy](#soj-022の一時許容と撤去条件)は非適用の監査記録として残る。policy・専用処理の撤去は未実施で、別の変更としてレビューする
-- `SOJ-021` — Low / P3 / Partially resolved
-  - 概要: command/output保持の目的・最小field・backup方針は確定したが、
-    非公開脆弱性報告手順は未整備
-  - 関連: `backend/soj_backend/models/execution_log.py`、
-    `backend/soj_backend/execution_log_repository.py`、`SECURITY.md`
-  - 次: security contactと非公開報告手順を決定
-
-現在の未解決trackerは次の内訳です。
-
-- Open: 0件
-- Partially resolved: 5件
-- Deferred: 1件
-- Severity: High/Critical 1件、Medium 4件、Low 1件
-
-SOJ-020は下記の実装・検証により`Resolved`としました。未解決は上記6件です。
-
-## SOJ-022の現在の停止対象
-
-この文書に記録されたscan・修正確認は、次の時点と対象に限ります。最新scanの再実行結果ではありません。
-
-| 記録時点 | 対象と確認範囲 | 残る確認 |
-| --- | --- | --- |
-| 2026-10-11 | gosu・textimgのGo 1.26.9への更新とrootless統合。個別ID・結果は[Go更新記録](./dependency-remediation-history.md#2026-10-11のgo標準library更新) | 記録時点では同一headの全CI成功までmerge・配備を停止 |
-| 2026-10-07 | 統合候補`e52b19b`のsource・5製品で停止対象・例外・リスク受容0。非ブロック指摘は残る。[GitHub CI確認記録](./dependency-remediation-history.md#2026-10-07の統合候補とgithub-ci) | mainの同一SHAのCI・署名・本番配備とは別の結果 |
-
-残存指摘と公式修正版を再評価し、対象main SHAのCI・署名・配備結果を別途照合してください。
-停止対象0を全脆弱性0や安全性の保証として扱いません。
-過去の検出比較・検証件数・未確認範囲は[依存・image是正の検証記録](./dependency-remediation-history.md)に保持しています。
-
-## SOJ-022の一時許容と撤去条件
-
-旧リスク受容policyは2026-10-04、旧Python誤検出例外は2026-10-05に失効し、非適用の監査記録として残っています。
-統合候補`e52b19b`の記録では適用0です。policy・専用処理の撤去は未実施で、別の変更としてレビューします。
-[当時の承認条件・影響評価・撤去条件](./dependency-remediation-history.md#soj-022の一時許容と撤去条件)を保存しています。
-現行の期限・実装照合・失効時の挙動は[CI文書](../CI.md#未修正python脆弱性の一時的なリスク受容)を参照してください。
-期限延長・対象拡張を、この履歴を根拠に行わないでください。
-
-## SOJ-022：依存・imageの是正記録
-
-過去の依存・DB・Python・独自sandboxの是正と検証結果は、
-[依存・image是正の記録](./dependency-remediation-history.md#soj-022依存imageの是正記録)へ移しました。
-当時の結果を現在のscan・本番確認として扱いません。
-
-## Resolved issues
-
-解決済み課題の一覧、commit、testとSOJ-011・SOJ-020の詳細は
-[解決済み課題と部分対応の検証記録](./resolved-issues.md#resolved-issues)へ移しました。
-現在の残存経路は[未解決課題](#open--partially-resolved--deferred)で管理します。
-## Open issue details
-
-### SOJ-002: runner crash後の独立した期限強制
-
-問題:
-
-- watchdogはrunner process内のthreadであり、runner停止中は期限を強制できません。
-- Docker daemonだけでsandboxを期限切れにする機能は実装していません。
-- runnerが再起動しない場合、sandboxは起動時回収まで残る可能性があります。
-
-重要性:
-
-- Composeの`restart: always`と起動時回収が正常に働けば、残存時間は限定されます。
-- daemon障害やrunner再起動失敗が重なる場合は、回収が遅延します。
-
-現在の防御:
-
-- owner・runner instance labelと一意なcontainer名
-- 同じownerの旧sandboxをpool作成前に削除し、失敗時はrunner起動を拒否
-- containerをcreate直後から管理し、start前の失敗も名前から回収
-- 回収確認不能なcontainer名をprocess内hard capへ保持
-- cleanupの直列化と、実行thread終了後の最終削除
-- Composeの`restart: always`
-- rootless daemonを読み取るホスト監視CLI。runner状態とowner単位のsandbox残存・台数異常・instance混在を検出
-
-不足と次の対応:
-
-- ホスト監視CLIをproductionの定期監視・alertへ接続する（repository上の実装・検証のみ完了）
-- 1 ownerにつきrunnerを1 instanceに限定する
-- runnerとは独立したreaperによる期限強制が必要か運用要件を決定する
-- 独立したreaperを追加する場合は、Docker socket権限の増加と分離方法を先に評価する
-
-想定変更範囲:
-
-- production監視・alert設定
-- 必要と判断した場合のみ、runnerと独立した回収component
-
-[2026-09-05の実装・検証記録](./resolved-issues.md#soj-002-ホスト監視cliの部分対応)を参照してください。
-
-残存リスクを踏まえ、SOJ-002はMedium、P1、Partially resolvedとします。
-
-## Deferred issues
-
-### Architecture変更が必要
-
-- SOJ-006は、runnerを専用hostまたは使い捨てVMへ移す必要があります。
-  現在の内部HTTPは平文・固定URLであり、そのまま別hostへ公開してはいけません。
-
-### Product方針が必要
-
-- SOJ-021の非公開脆弱性報告窓口は、運用判断が必要です。
-
-### CI・運用基盤が必要
-
-- SOJ-019は、構成したCIとSSH promotionの実運用確認、review保護、第三者供給元検証が必要です。
-
-Deferredは不要という意味ではありません。
-必要な前提が整った時点でseverityとpriorityを再評価してください。
-
-## Production-only verification
-
-### 外側reverse proxy、TLS、client IP
-
-- Repository guarantees:
-  - Compose frontendは既定で`127.0.0.1:8443`だけに公開します。
-  - 内部nginxはTLS 1.2/1.3、body・connection・proxy timeoutを設定します。
-  - frontendは第三者script・外部fontを読み込まず、CSPで同一originへ制限します。
-- Development environment verified:
-  - repositoryのnginx設定testとlocal smoke testがあります。
-  - rootless Docker上の実nginxで、CSP、Vite asset配信、第三者script不在を確認しています。
-- Production verification required:
-  - 公開443のTLS設定、証明書更新、HSTS、Host allowlist
-  - upstream証明書検証、実client単位rate/connection limit、XFF trust
-  - client IPを揮発性の受付制御だけに使用し、proxy・WAF・分析基盤へ
-    raw値やhashを保存しないこと
-
-### rootless Docker、kernel、runtime isolation
-
-- Repository guarantees:
-  - wrapperはlocal Unix socket以外とrootful daemonを拒否します。
-  - Composeはrunnerの接続先をUnix socketへ固定し、runnerはrootless・cgroup条件と
-    sandboxの制限実効値を検査します。
-  - runner単体には接続先schemeを拒否する検査はなく、Compose外でもlocal rootless
-    Unix socketを明示する運用が必要です。
-- Development environment verified:
-  - 直近のDocker統合testでrootless・cgroup v2・systemd、resource制限と隔離設定を確認。
-    検証内容は[Docker統合テスト](../../backend/tests/integration/README.md)を参照します。
-- Production verification required:
-  - Docker、containerd、runc、kernelのversionとsecurity update
-  - cgroup delegation、builtin seccomp、AppArmor/SELinuxの実状態
-  - rootless userのsubuid/subgidと、専用VM・専用userの維持
-
-### storage、logging、monitoring、backup
-
-- Repository guarantees:
-  - DB execution logとCompose service logには上限があります。
-  - 現在の制限値は`SECURITY.md`を正本とします。
-- Development environment verified:
-  - retention unit・PostgreSQL integration testを実行しました。
-  - 動的sandboxのlogging driver `none`とPID 1のstdio分離を検証しました。
-- Production verification required:
-  - VM、Docker data、DB volumeの容量・inode quotaとalert
-  - PostgreSQL WAL、autovacuum、backup、restore test
-  - orphan sandbox、Docker error、429、5xx、timeoutの監視
-
-### secretsと権限
-
-- Repository guarantees:
-  - `.env`、TLS key、Git履歴はDocker build contextから除外します。
-  - runner secretはbackendとrunnerだけへ渡します。
-- Development environment verified:
-  - R3-025でGit履歴と現在の作業treeをGitleaksでscanし、検出なし。
-    対象commitと検証範囲は[R3-025の検証記録](../refactoring/README.md#r3-025-harden-ci-and-software-supply-chain-checks)を参照。
-    GitHub上での継続実行は反映後に確認する。
-- Production verification required:
-  - secret生成・rotation・保管、`.env` mode、backup暗号化
-  - GitHub token権限、branch protection、secret scanning、push protection
-  - TLS private keyをrunner daemonの影響範囲から分離できるか
-
-## Test coverage
-
-### 現在存在する重要test
-
-- `backend/tests/test_input_validation.py`
-  - problem ID、path traversal、command長、NUL、extra JSON field
-- `backend/tests/test_container_manager.py`
-  - hard cap、rootless/cgroup fail-closed、create/start失敗、
-    起動時回収、cleanup競合
-- `backend/tests/test_run_shellgei.py`
-  - archive準備、exec、artifact取得、cleanupの失敗、timeout、出力上限、
-    stdout/stderr・終了code分離、invalid UTF-8、NUL、文字数上限、所要時間、
-    実行slot、kill完了待ち、background cleanup
-- `backend/tests/test_runner_boundary.py`
-  - secret、version付き固定schema、response上限、backend/runner分離、
-    problem revision・request ID不一致の拒否
-- `backend/tests/test_runner_http_security.py`
-  - body読込前の認証、認証後body上限、HTTP framing
-- `backend/tests/test_public_api_v3.py`、`test_http_boundary.py`
-  - v3 DTO・HTTP status、内部error非公開、Host・slash・security header
-- `backend/tests/test_database_migrations.py`、`test_execution_log_retention.py`
-  - migration、retention、NUL、commit失敗時rollback、非同期保存・保存失敗時の応答
-- `backend/tests/test_runner_protocol.py`
-  - version 3 request/response JSON往復、未知version・field、構造化resultの
-    status整合性・不変性・合計上限
-- `backend/tests/test_text_judge.py`
-  - text空白規則、literal衝突、終了code・stderr policy、timeout、切り詰め
-- `backend/tests/test_image_judge.py`
-  - JPEG/GIF、欠損・破損・path・MIME、全画素比較、旧先頭除外の回帰
-- `backend/tests/test_problem_repository.py`
-  - 起動時schema・画像・manifest検証、不変lookup、revision再計算
-- `backend/tests/test_nginx_config.py`
-  - nginx directiveの静的確認
-- `backend/tests/integration/test_nginx_admission.py`
-  - 実nginxで、非実行requestと正常requestが
-    共有のsandbox開始枠を消費しないこと
-- `backend/tests/integration/test_docker_executor.py`
-  - 実containerの起動時回収、filesystem、resource、logging、
-    isolation、stdout/stderr・終了code、timeout、画像、状態分離
-- `backend/tests/integration/test_postgres_retention.py`
-  - 実PostgreSQLのmigration・transactional DDL rollback、期間・件数制限、
-    NUL保存、lock timeoutとrollback後の再保存
-- `backend/tests/integration/test_full_problem_regression.py`
-  - manifestに登録された全問題の正解commandとjudge互換性
-- `backend/tests/integration/test_runtime_images.py`
-  - build済み本番imageの非root・依存境界・socket group、内部network上の実行・判定・DB保存
-- `backend/tests/integration/test_compose_e2e.py`
-  - 実ComposeのTLS nginx・提出・DB保存、認証/revision拒否、DB/runner停止復帰、browser操作、全問題回帰
-- `backend/tests/test_ci_policy.py`、`test_supply_chain.py`と`ci/`
-  - workflow権限境界、toolの改変・symlink拒否、脆弱性gate、実scannerの検出・異常終了
-- `frontend/src/legacy_behavior.test.jsx`、`playground.test.jsx`
-  - typed API検証、正解・不正解・実行失敗・判定エラー表示、timeout、abort、
-    二重送信と問題選択・提出responseの競合
-
-非Docker検査は[開発手順](../DEVELOPMENT.md#6-テスト)、Dockerの実行条件とコマンドは、
-[Docker統合テスト](../../backend/tests/integration/README.md)を参照してください。
-
-### 不足しているtest
-
-- Docker create応答timeoutとdaemon停止を使うfailure test
-- 外側proxyを含むpublic Host allowlistとsecurity header
-- 対象main SHAでのOIDC署名・required checks・本番配備の実運用確認（統合候補のCIは確認済み）
-- 外側proxyと複数送信元を含む負荷・公平性test
-
-fork bomb、host disk枯渇、daemon停止等は、通常の開発PCで実行しません。
-必要な場合は、watchdogとsnapshot復元を備えた使い捨てVMを使用してください。
+</details>
 
 ## 移動した記録へのリンク
 
@@ -521,44 +483,3 @@ fork bomb、host disk枯渇、daemon停止等は、通常の開発PCで実行し
 [移動先の記録](./resolved-issues.md#soj-020-dbのhost-port廃止と接続設定の必須化)を参照してください。
 
 </details>
-
-## Recommended next steps
-
-再開時は、現在のコードでseverityと成立条件を再確認したうえで進めます。
-
-実装順序・依存関係・未決定のreview gateは
-[リファクタリングtracker](../refactoring/README.md#roadmap-overview)を参照してください。
-この文書では[未解決security課題](#open--partially-resolved--deferred)と
-本番環境での確認事項を管理し、完了済みunitを次作業として再掲しません。
-
-SOJ-022の残存指摘と公式修正版を再評価し、mainの同一SHAのCI・署名・承認済みimageの本番反映を確認してください。
-[失効したリスク受容・誤検出例外policy](#soj-022の一時許容と撤去条件)と専用処理の撤去は、監査記録を保持する別の変更としてレビューしてください。
-その他の課題も1項目ずつ、または密接に関連する小さな単位で差分をレビューして進めてください。
-
-## 作業再開手順
-
-1. 現在の`main`、HEAD、worktreeを確認する。
-2. baseline commitからの差分を確認する。
-3. OpenとDeferredの各項目が現在も成立するか、コードと設定で再検証する。
-4. Critical、High、P0からseverityとpriorityを再評価する。
-5. 1項目、または密接に関連する小さな修正単位を決める。
-6. 修正前に攻撃経路、互換性、失敗時動作、必要testを確認する。
-7. production codeと同時にunit、integration、関連文書を更新する。
-8. 実行可能な静的検査、unit、Docker integration、回帰testを実行する。
-9. 人間が差分とtest結果をレビューしてからcommitする。
-10. このtrackerのStatus、関連commit、test情報、baselineを更新する。
-
-文書とコードが食い違う場合は、文書を根拠に実装を続けず、
-現在のコード、設定、test、環境を再調査してください。
-
-## Codex再開用プロンプト
-
-```text
-現在のmainとHEAD、worktreeを確認し、
-docs/security/README.mdのセキュリティ課題を参照してください。
-ただし文書を鵜呑みにせず、現在のコードと設定でOpen項目がまだ成立するか
-再検証してください。最も優先度の高い未解決項目を特定し、
-攻撃経路、互換性、修正範囲、必要なtestを実装前に確認してください。
-その後、レビュー可能な小さく安全な単位で実装・test・関連文書更新を行い、
-差分と結果を提示してください。明示的な承認なしにcommitやpushはしないでください。
-```

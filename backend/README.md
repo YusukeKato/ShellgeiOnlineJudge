@@ -1,50 +1,18 @@
-# SHELLGEI ONLINE JUDGE: backend
+# Backend と runner
 
-`backend` directoryには、FastAPIによる公開Web API、内部runner API、
-問題の判定、実行ログの保存、sandboxコンテナの管理を行うPythonコードがあります。
-この文書では、変更するpackageを選んでから、内部protocol・DB・runtime imageの詳細を確認できます。
-
-- [開発とテスト](#開発とテスト)
-- [主な構成](#主な構成) / [変更箇所の案内](#変更箇所の案内)
-- [提出use case](#提出use-case)
-- [内部runner protocol](#内部runner-protocol)
-- [実行ログとDB migration](#実行ログとdb-migration)
-- [本番runtime image](#本番runtime-image)
+公開 API は `soj_backend.main:app`、内部 API は `soj_runner.main:app` です。
+両者は `soj_shared` の型・検証処理だけを共有し、互いの実装を import しません。
 
 ## 開発とテスト
 
-環境構築、Pythonの静的検査、単体テストは、
-[開発環境の構築・テスト・起動](../docs/DEVELOPMENT.md)を参照してください。
-
-実際のsandboxコンテナを使用するテストは、
-[Docker統合テスト](./tests/integration/README.md)を参照してください。
-
-problem schema、manifest revision、移行・更新手順は、
-[問題データ](../problems/README.md)を参照してください。
-
-ホスト監視CLI `python -m soj_tools.sandbox_health`の使用方法は、
-[本番運用の監視手順](../docs/PRODUCTION.md#runnerとは独立したsandbox監視)を参照してください。
+[Python の検査](../docs/DEVELOPMENT.md#ホストでの検査) · [Docker 統合テスト](tests/integration/README.md) · [ホスト監視 CLI](../docs/PRODUCTION.md#runnerとは独立したsandbox監視)
 
 ## 主な構成
 
-- `soj_shared/`: 入力検証、実行・問題model、問題repository、内部protocol、request contextと構造化log
-- `soj_backend/`: `main.py`と`api/`による公開API、提出use case、判定、runner HTTP client、DB接続・保存・保持処理
-- `soj_backend/models/`: 公開API DTO、提出結果、typed実行ログ、DB model
-- `soj_backend/migrations/`: legacy実行ログ表から構造化schemaへ進めるversioned migration
-- `soj_runner/`: `main.py`による認証付き内部API、sandbox pool、archive・出力上限・watchdog・終了処理
-- `soj_tools/`: 問題schema移行・manifest生成とホスト監視CLI。本番imageへは収録しない
-- `tests/`: 単体・API・Docker統合テスト
-
-依存方向は`soj_backend -> soj_shared <- soj_runner`です。共有packageは公開API・DB・
-Docker実装や画像判定へ依存せず、backendとrunnerは互いの専用packageをimportしません。
-共有logに必要な提出status enumは`soj_shared/submission_status.py`、
-両APIで使うcommand入力の検証は`soj_shared/submission_request.py`に配置しています。
-public DTO・内部protocolのfieldとschema名は維持しています。
-
-内部Pythonの旧module名への互換shimは設けていません。ComposeとDockerfileの起動先は
-`soj_backend.main:app`・`soj_runner.main:app`です。手動の起動・運用scriptも新module名へ揃えてください。
-DB管理CLIは`soj_backend.database_admin`、問題整備CLIは
-`soj_tools.problem_migration`・`soj_tools.problem_manifest`です。
+- `soj_backend` は問題を読み、runner に実行を依頼し、結果を判定・保存します。
+- `soj_runner` は認証と sandbox の起動・監視・回収を担当します。隔離を変える前に [制約](../SECURITY.md) を確認してください。
+- `soj_shared` は入力・問題定義・通信形式・ログを扱い、DB や Docker に依存しません。
+- `soj_tools` は問題整備と監視用です。本番イメージには含めません。
 
 ## 変更箇所の案内
 
@@ -58,24 +26,13 @@ DB管理CLIは`soj_backend.database_admin`、問題整備CLIは
 | DB保存・migration・権限 | `soj_backend/execution_log_repository.py`、`soj_backend/database_admin.py`、`soj_backend/migrations/` | [実行ログとDB migration](#実行ログとdb-migration) |
 | 問題の読込・revision | `soj_shared/problem_repository.py`、`soj_shared/problem_schema.py` | [問題データ](../problems/README.md) |
 
-変更後の基本検査とComposeへの反映は[開発手順](../docs/DEVELOPMENT.md)に従います。
-隔離方式・制限値を変える場合は、実装前にSECURITY.mdの保証と制約を確認してください。
-
 ## 提出use case
 
-`SubmitSolutionService`は、検証済みcommandとproblem IDを受け取り、problem存在確認、
-runner実行、判定、実行ログ保存の順に処理します。結果は
-`soj_backend/models/submission.py`の`SubmissionResult`として返し、HTTP statusや既存response形式への
-変換は`soj_backend/api/api_shellgei.py`だけが担当します。
+`SubmitSolutionService` は問題の存在確認 → runner 実行 → 判定 → ログ保存の順に処理し、`SubmissionResult` を返します。HTTP への変換は `api_shellgei.py` が担当します。
 
-problem未登録、runner混雑、runner停止は判定結果と別のstatusです。runnerが返した
-timeoutや出力上限到達は実行・判定結果として保存します。DB保存だけが失敗した場合は、
-実行・判定結果を失わず、保存IDなしの結果を返します。judgeの予期しない例外は
-wrong answerへ変換しません。
-
-text判定は`ExecutionResult`から`TextJudgeInput`へ必要項目だけを渡し、
-file I/Oを行わないpure functionへ分離しています。判定規則の正本は
-[問題データのText判定](../problems/README.md#text判定)を参照してください。
+- 未登録・混雑・runner 停止は [HTTP エラー](../docs/API.md#http-statusとerror) として扱います。
+- 時間切れや出力超過も結果を保存します。保存だけ失敗した場合は提出 ID なしで結果を返します。
+- [テキスト判定](../problems/README.md#text判定) は `TextJudgeInput` を使い、ファイルを読みません。予期しない例外を不正解に変換しません。
 
 ## 内部runner protocol
 
@@ -149,27 +106,14 @@ DBのPUBLIC CREATE/TEMP、public schemaのPUBLIC CREATE、管理対象表・sequ
 
 ## 本番runtime image
 
-APTは共通Python stageで初回取得から保護し、全派生stageへ修正版を継承します。
-取得手順は[APT bootstrap](../ci/prepare_apt.sh)、CA検査は[CI文書](../docs/CI.md#ca信頼ストアの検査)を参照してください。
-
-`backend/Dockerfile`は`backend`と`runner`の独立した最終targetを持ち、Composeが
-serviceごとに選択します。target未指定の場合は`backend`をbuildします。
-共有packageと各targetの専用packageをdirectory単位でCOPYします。
-moduleの追加時は責務に対応するpackageへ配置し、反対側の実装を共有packageへ持ち込まないでください。
-import方向は静的test、本番imageの全module importと収録境界はDocker統合testで検証します。
+[Dockerfile](Dockerfile) は共通ステージで [APT](../ci/prepare_apt.sh) と [pip](../ci/bootstrap_pip.py) を更新します。
+Compose が `backend`（既定）と `runner` のビルド先を選びます。Poetry はビルド時だけ使い、`poetry.lock` から共通と各サービスの依存を導入します。
 
 | 対象 | 収録するもの | 収録しないもの |
 | --- | --- | --- |
 | 共通 | API framework依存、`soj_shared`、schema v3と画像data | Poetry、pytest、ruff、mypy、型stub、test、開発CLI、legacy問題data・script |
 | backend | `soj_backend`、Pillowによる画像判定、runner HTTP client、DB driver・repository・migration | Docker SDK、sandbox実行・管理module、runner endpoint |
 | runner | `soj_runner`、内部API、Docker SDK、sandbox実行・管理module | 公開API、画像判定・Pillow、DB driver・repository・migration |
-
-共有の構造化logは提出結果modelへ依存しません。Pillowは判定を行うbackend groupだけに導入します。
-OSのCAを更新した共通baseでpipとensurepipのseedをhash検証付きで更新します。
-初期更新の正本は[`ci/bootstrap_pip.py`](../ci/bootstrap_pip.py)です。
-Poetryは固定versionでbuild stageにだけ導入し、`poetry.lock`から`main,backend`または
-`main,runner`の依存を専用venvへinstallします。
-ホストの通常の`poetry install`は開発用groupも導入します。
 
 実行UID、read-only filesystem、socket権限は
 [SECURITY.md](../SECURITY.md#backendrunnerの実行権限)、socket GIDの設定方法は

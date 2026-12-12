@@ -1,21 +1,8 @@
 # 問題データ
 
-このディレクトリは、ShellgeiOnlineJudgeで使用する問題データの正本です。
-作成前の設計方針は[問題作成ガイド](../docs/problem-authoring.md)、
-各問題の狙いは[設計記録](../docs/problem-design-notes.md)を参照してください。
+[作問ガイド](../docs/problem-authoring.md) で設計を確認し、[追加・改訂](#問題の追加・改訂) → [manifest 更新](#problem-data-revision) → [検査](#検査) の順に進めます。
 
-## この文書の読み方
-
-- [ディレクトリ](#ディレクトリ): 現行データと起動時検証
-- [通常問題のID](#通常問題のid): 連番と改番時の対応・互換性
-- [Schema v3](#schema-v3): field・画像判定・text判定・入力上限
-- [問題の追加・改訂](#問題の追加・改訂): 新問と既存問題で変更するもの
-- [Problem data revision](#problem-data-revision): manifestの意味と再生成
-- [sandboxに収録する参照data](#sandboxに収録する参照data)
-- [検査](#検査)
-- [Legacy YAMLフィールド（移行baseline）](#legacy-yamlフィールド移行baseline): 旧データの参照と移行CLI
-
-環境構築と通常の検査コマンドは[開発手順](../docs/DEVELOPMENT.md)を参照してください。
+[通常問題の ID](#通常問題のid) · [YAML と画像](#schema-v3) · [テキスト判定](#text判定) · [入力上限](#入力上限) · [外部データ](#sandboxに収録する参照data)
 
 ## ディレクトリ
 
@@ -53,6 +40,9 @@ repositoryのID集合検査と問題詳細APIが依存しているため、単�
 新問は採用・実装時点の末尾の次を使用し、提案時の仮番号で欠番を予約しません。
 PRACTICEなど他カテゴリのID規則は変えません。
 
+<details>
+<summary>改番前の ID と過去の実行ログを照合する</summary>
+
 2026-10-28に、公開済みの68・69を維持し、次の4問を欠番へ移しました。
 問題文・入力・参照解答・期待出力・画像・判定policyは同一です。
 
@@ -73,6 +63,8 @@ PRACTICEなど他カテゴリのID規則は変えません。
 過去のログ・リンクと照合するときは、この対応表と配備時点を併用してください。
 改番前の内容を固定した検査用hashは
 [standard_problem_renumbering.json](../backend/tests/fixtures/standard_problem_renumbering.json)に保持します。
+
+</details>
 
 ## Schema v3
 
@@ -148,23 +140,9 @@ NULを許可しません。同一fixture pathの重複と、提出command用に�
 
 ## 問題の追加・改訂
 
-新規作成・修正とも、[問題作成ガイド](../docs/problem-authoring.md)に従って設計を先に提示します。
-次のデータ更新と[manifestの再生成](#problem-data-revision)を同じdiffへ含め、
-[検査](#検査)と設計記録の更新を終えてレビューに残してください。
-
-移行元92問のうち未改訂の問題は、legacyからの決定的な再生成結果との一致を検査します。
-意図した改訂は、[改訂登録](../backend/tests/fixtures/problem_revisions.json)の変更field一覧と
-定義hashで限定し、画像改訂は現行JPEGのhashも登録します。旧JPEGは`legacy_image/`へ保存し、
-移行前のsemantic baselineとの照合を維持します。未変更field・実行policy・judge種別の保持も検査します。
-改訂内容の正本はv3 YAML、学習意図は[設計記録](../docs/problem-design-notes.md)です。
-
-新規問題は`v3/`と対応画像へ追加し、manifestも再生成します。
-`yaml_data/`と`semantic_manifest.json`は移行baselineとして保持し、新問を追加しません。
-legacyのID集合がv3に含まれることと、現行の全YAML・JPEGのID集合およびmanifestの一致を
-別々に検査します。既存問題の意図した修正では、改訂登録も同じdiffでレビューしてください。
-改訂hashは型付き定義のJSON（UTF-8、key昇順、ensure_ascii=False、区切りは`,`と`:`）のSHA-256です。
-変更fieldはlegacyのfield名で列挙し、移行元YAMLとsemantic manifestを改訂後の内容で上書きしません。
-
+- **新問**　`v3/` に YAML、`image/` に同じ ID の JPEG を追加し、[設計記録](../docs/problem-design-notes.md) とテストを更新します。テキスト問題にも JPEG が必要です。
+- **改訂**　移行済みの問題は [改訂登録](../backend/tests/fixtures/problem_revisions.json) に変更した旧フィールド名と定義の SHA-256 を記載します。型付き定義を UTF-8 の JSON（キー昇順、`ensure_ascii=False`、区切り `,` と `:`）にして計算します。画像も変える場合は旧 JPEG を `legacy_image/` に保存し、新しい JPEG のハッシュを登録します。
+- **共通**　`yaml_data/` と `semantic_manifest.json` は移行時の比較用です。上書きせず、未変更の項目・実行方針・判定方法が保たれることを確認します。
 
 ## Problem data revision
 
@@ -209,6 +187,9 @@ manifest revision、全92問の移行結果はDockerを使用しないbackendテ
 
 ## Legacy YAMLフィールド（移行baseline）
 
+<details>
+<summary>旧形式のフィールドと移行用 CLI（新問には使用しません）</summary>
+
 移行元の`yaml_data/`は、次の文字列フィールドを持ちます。
 
 | フィールド | 用途 |
@@ -243,3 +224,5 @@ poetry run python -m soj_tools.problem_migration \
 自動移行は、legacyの`input`を`input.txt` fixtureへ変換し、現在の挙動を表す
 `exit_code: ignore`と`stderr: merge`を明示します。意味を失う可能性がある入力は
 推測で変換せずエラーにします。
+
+</details>

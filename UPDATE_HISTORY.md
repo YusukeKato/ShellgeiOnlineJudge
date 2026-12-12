@@ -1,7 +1,63 @@
 # 更新履歴
 
-この文書は、過去のリリースとメンテナンスの履歴です。
-現在の設定や運用手順は、[README.md](./README.md)から目的別の文書を参照してください。
+[現行の手順](README.md) · [依存更新の検証記録](docs/security/dependency-remediation-history.md)
+
+## バージョン別の変更
+
+### 3.0.4
+
+- 公開問題は 125 問から 175 問になりました。問題一覧と詳細の取得例を curl と Python の案内に追加しました。
+- 提出環境から ImageMagick を外しました。画像問題の閲覧・提出と JPEG 判定は継続しますが、`convert` を使う回答例は実行できません。文字画像には `textimg` が使えます。
+- 依存パッケージと本番イメージを更新しました。条件を満たす場合は PR で検査したイメージを main で再利用し、再スキャンと署名を行います。
+- 開発・運用・作問の手順と過去の検証記録を整理しました。
+
+### 3.0.3（2026-10-18）
+
+通常問題と練習問題を9問追加し、公開問題は125問になりました。
+練習問題のタイトルをコマンドと番号に統一し、APIのcurl・Python実行例を整備しました。
+実行ログ保存の同時処理数を制限し、問題追加時の検証とCIの重複を削減しました。
+Python・frontend依存と、Pillow・Expat・Goなどの修正済みソフトウェアを更新しました。
+製品表記、package情報、本番5 imageのversionを3.0.3へ揃えました。
+現在の残存リスクと対応状況は[セキュリティ課題](./docs/security/README.md)を参照してください。
+
+### 3.0.2（2026-10-10）
+
+通常問題61〜63とod・Base64の練習問題を追加し、公開問題は116問になりました。
+Python runtime・対象OS library・依存ライブラリ・検証ツールを更新し、
+SQLAlchemy更新後のDB URL互換性と、配備テストのHTTPS起動待ちを改善しました。
+製品表記、package情報、本番5 imageのversionを3.0.2へ揃えました。
+現在の残存リスクと対応状況は[セキュリティ課題](./docs/security/README.md)を参照してください。
+
+### 3.0.1（2026-09-21）
+
+依存ライブラリ・検証ツール・ベースイメージを更新し、自動デプロイを復旧しました。
+当時のPython未修正脆弱性は期限付きで一時許容しました。現在の扱いは
+[セキュリティ課題](./docs/security/README.md#soj-022の一時許容と撤去条件)を参照してください。
+これらの対応を含む`aabdd58`の本番更新は依頼者が確認しました。
+製品表記3.0.1も2026-10-10の本番配備・公開画面で確認済みです。
+
+### 3.0.0（本番反映済み）
+
+v3系の主な変更は[次の概要](#v3系の変更概要)、移行・公開手順は[リリース手順](./docs/RELEASE.md)を参照してください。
+
+## v3系の変更概要
+
+- public backendと認証付きprivate runnerを分離し、Docker操作をrunnerへ集約。
+- 実行状態と判定を分離し、正解・不正解・実行失敗・判定エラーをAPIと画面で区別。
+- 問題schema v3と問題revision検証、画像の画素比較、非0終了・stderrの判定規則を導入。
+- 提出の二重送信・キャンセル・古い応答の表示を制御。
+- 表示用GIFを採点用画像と分けて回収し、アニメーションを維持して表示。
+- PC・スマートフォン向けの画面構成と日英の表示切替を整備。エラー説明は英語で表示。
+- DB migrationを専用処理へ分離し、通常接続の最小権限と実行ログの保持制限を導入。
+- rootless Dockerの隔離・資源制限、独自Ubuntu sandbox、供給網検査とCompose/browser E2Eを整備。
+
+APIの移行契約は[API仕様](./docs/API.md)、問題データの移行は[問題データ文書](./problems/README.md)、
+sandboxの収録コマンドは[sandbox README](./deploy/sandbox/README.md)を参照してください。
+
+## 日付別の記録
+
+<details>
+<summary>2026 年 11 月</summary>
 
 ## 2026-11-24 frontendのnginx更新
 
@@ -151,6 +207,11 @@ Dependabotの9件を統合し、Python・frontendと検査用toolの依存を更
 certifiの追加CA削除とPlaywright driverのCA対策を反映し、build・CIの固定版も同期しています。
 API・判定・sandbox/TLS制限と問題dataは維持します。
 
+</details>
+
+<details>
+<summary>2026 年 10 月</summary>
+
 ## 2026-10-30 問題追加
 
 練習問題「csplit 1」と「fmt 1」を追加しました。
@@ -203,15 +264,6 @@ frontendのnginxとlibx11・libxpmを公開修正版へ更新しました。
 本番imageの実version検査を追加し、nginx単体testも本番の固定baseへ追従させました。
 対象と検証範囲は[依存是正記録](./docs/security/dependency-remediation-history.md)を参照してください。
 
-## 3.0.3（2026-10-18）
-
-通常問題と練習問題を9問追加し、公開問題は125問になりました。
-練習問題のタイトルをコマンドと番号に統一し、APIのcurl・Python実行例を整備しました。
-実行ログ保存の同時処理数を制限し、問題追加時の検証とCIの重複を削減しました。
-Python・frontend依存と、Pillow・Expat・Goなどの修正済みソフトウェアを更新しました。
-製品表記、package情報、本番5 imageのversionを3.0.3へ揃えました。
-現在の残存リスクと対応状況は[セキュリティ課題](./docs/security/README.md)を参照してください。
-
 ## 2026-10-18 問題追加
 
 先頭と末尾からの範囲指定を組み合わせる通常問題「レポート本文の取り出し」を追加しました。公開問題は125問です。
@@ -231,39 +283,10 @@ JPEG/GIFの判定・表示仕様を維持し、コメント付きGIFのアニメ
 作業branchの二重CIを解消し、配備の転送・更新時間の記録を追加しました。
 FastAPI・Pydantic・SQLAlchemyと、Python・frontendの検証用依存を更新しました。
 
-## 3.0.2（2026-10-10）
+</details>
 
-通常問題61〜63とod・Base64の練習問題を追加し、公開問題は116問になりました。
-Python runtime・対象OS library・依存ライブラリ・検証ツールを更新し、
-SQLAlchemy更新後のDB URL互換性と、配備テストのHTTPS起動待ちを改善しました。
-製品表記、package情報、本番5 imageのversionを3.0.2へ揃えました。
-現在の残存リスクと対応状況は[セキュリティ課題](./docs/security/README.md)を参照してください。
-
-## 3.0.1（2026-09-21）
-
-依存ライブラリ・検証ツール・ベースイメージを更新し、自動デプロイを復旧しました。
-当時のPython未修正脆弱性は期限付きで一時許容しました。現在の扱いは
-[セキュリティ課題](./docs/security/README.md#soj-022の一時許容と撤去条件)を参照してください。
-これらの対応を含む`aabdd58`の本番更新は依頼者が確認しました。
-製品表記3.0.1も2026-10-10の本番配備・公開画面で確認済みです。
-
-## 3.0.0（本番反映済み）
-
-v3系の主な変更は[次の概要](#v3系の変更概要)、移行・公開手順は[リリース手順](./docs/RELEASE.md)を参照してください。
-
-## v3系の変更概要
-
-- public backendと認証付きprivate runnerを分離し、Docker操作をrunnerへ集約。
-- 実行状態と判定を分離し、正解・不正解・実行失敗・判定エラーをAPIと画面で区別。
-- 問題schema v3と問題revision検証、画像の画素比較、非0終了・stderrの判定規則を導入。
-- 提出の二重送信・キャンセル・古い応答の表示を制御。
-- 表示用GIFを採点用画像と分けて回収し、アニメーションを維持して表示。
-- PC・スマートフォン向けの画面構成と日英の表示切替を整備。エラー説明は英語で表示。
-- DB migrationを専用処理へ分離し、通常接続の最小権限と実行ログの保持制限を導入。
-- rootless Dockerの隔離・資源制限、独自Ubuntu sandbox、供給網検査とCompose/browser E2Eを整備。
-
-APIの移行契約は[API仕様](./docs/API.md)、問題データの移行は[問題データ文書](./problems/README.md)、
-sandboxの収録コマンドは[sandbox README](./deploy/sandbox/README.md)を参照してください。
+<details>
+<summary>旧形式の記録 2026 年</summary>
 
 ## 2026
 ### 10
@@ -336,6 +359,11 @@ sandboxの収録コマンドは[sandbox README](./deploy/sandbox/README.md)を�
     - サーバ更新
     - Dockerイメージの更新
 
+</details>
+
+<details>
+<summary>旧形式の記録 2025 年</summary>
+
 ## 2025
 ### 11
 - 06
@@ -395,6 +423,11 @@ sandboxの収録コマンドは[sandbox README](./deploy/sandbox/README.md)を�
 - 02
     - サーバメンテナンス
     - 問題追加
+
+</details>
+
+<details>
+<summary>旧形式の記録 2024 年</summary>
 
 ## 2024
 ### 12
@@ -558,6 +591,11 @@ sandboxの収録コマンドは[sandbox README](./deploy/sandbox/README.md)を�
 - 05
     - SSL証明書更新
 
+</details>
+
+<details>
+<summary>旧形式の記録 2023 年</summary>
+
 ## 2023
 ### 11
 - 10
@@ -594,3 +632,5 @@ sandboxの収録コマンドは[sandbox README](./deploy/sandbox/README.md)を�
     - HTMLタグに対応
 - 03
     - サービス開始
+
+</details>

@@ -3,6 +3,9 @@
 公式 **Ubuntu 24.04** をベースに、コマンド実行用のツール・データ・設定を追加します。
 ベースイメージのdigestとパッケージ一覧は[Dockerfile](./Dockerfile)を参照してください。
 
+**ImageMagick は使えません。** 画像問題と JPEG の画素判定は残っていますが、掲載済みの `convert` 回答例は動きません。
+文字画像には `textimg SOJ -o media/output.jpg` が使えます。
+
 ## 収録するもの
 
 | 用途 | 追加・設定内容 |
@@ -24,7 +27,6 @@ textimgは専用のGoビルドstageで静的ビルドし、実行ファイルと
 
 - Ubuntuパッケージの更新を適用し、推奨パッケージを省いてインストール。
 - 通常ファイルのsetuid/setgid属性を除去。
-- ImageMagickは未収録。画像問題とJPEGの画素判定は維持します。掲載済みの `convert` 回答例は実行できません。文字画像は `textimg SOJ -o media/output.jpg` で生成できます。
 - 作業ディレクトリを`/work`、`SHELL`を`/bin/bash`に設定。
 
 ビルドにはBuildKit対応のDockerを使用します。Ubuntuパッケージの更新を再取得する場合は
