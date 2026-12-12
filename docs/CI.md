@@ -1,20 +1,15 @@
-# CIとソフトウェア供給網の検査
+# CI と配備の判定
 
-この文書は、CIの検査範囲、権限、scannerの判定基準、生成物と更新手順の正本です。
-ローカルの基本検査は[開発手順](./DEVELOPMENT.md#6-テスト)、実行基盤の制約は
-[Docker統合テスト](../backend/tests/integration/README.md)を参照してください。
+作業ブランチは PR の作成・更新で検査します。main では同じコミットの CI 成功後に署名し、[自動配備](AUTODEPLOY.md) に進みます。
 
 ## 目次
 
-- [Workflowと権限](#workflowと権限)
-- [Scannerと停止条件](#scannerと停止条件)
-- [Rootless image検証](#rootless-image検証)
-- [生成物と検証・promotion](#生成物と検証promotion)
-- [更新方針](#更新方針)
-- [ローカルでの検証](#ローカルでの検証)
-- [公式資料](#公式資料)
-- [問題追加の検査範囲](#問題追加の検査範囲)
-- [文書だけの変更](#文書だけの変更)
+| 調べたいこと | 参照先 |
+| --- | --- |
+| どのジョブが動くか | [一覧と権限](#workflowと権限) · [文書のみ](#文書だけの変更) · [問題追加](#問題追加の検査範囲) |
+| 何が配備を止めるか | [スキャン](#scannerと停止条件) · [実イメージ](#rootless-image検証) · [CA](#ca信頼ストアの検査) |
+| 何を配備するか | [生成物と署名](#生成物と検証promotion) · [PR 成果物の再利用](#prで検査したイメージの再利用) |
+| どう検証するか | [更新方針](#更新方針) · [手元での検証](#ローカルでの検証) · [公式資料](#公式資料) |
 
 ## Workflowと権限
 
@@ -30,8 +25,6 @@
 | Supply Chain CI / runtime-result | 全検査成功・PR検査済みarchiveの再利用・文書だけの変更による全省略を1つの結果にまとめる | 常に実行 |
 | Supply Chain CI / provenance | 同じrunで検査を通過した生成物の署名付きprovenance登録 | mainへのpushでsource・runtime・runtime-resultがすべて成功した場合だけ |
 | Production deploy | 同じcommitの全CI成功待ち、署名検証、SSH配備・DB migration・起動確認 | main push、Repository variableで有効化した場合だけ。配備済みcommitとの差分が文書だけなら省略 |
-
-作業branchへのpushでは検査を重複起動せず、PR作成・更新で検査します。main pushの検査・署名・配備条件は維持します。
 
 全workflowは`contents: read`を既定とし、checkoutはcredentialを保持しません。
 Pythonのsetupは全経路でcheck-latestを有効にし、対応minor版の最新patchを取得します。
@@ -107,6 +100,9 @@ runtime jobではimage buildと並行して更新し、同じstepの終了前に
 当時の根拠と確認結果は[過去の検証記録](./security/dependency-remediation-history.md#python判定と内蔵expatの検査)、
 撤去作業と現在の扱いは[セキュリティ課題](./security/README.md#soj-022の一時許容と撤去条件)を参照してください。
 
+<details>
+<summary>失効済みの誤検出例外を判定する条件</summary>
+
 Pythonの公式修正情報とNVDのversion範囲に不一致がある検出だけを、
 [`ci/python-runtime-exceptions.json`](../ci/python-runtime-exceptions.json)で管理します。
 対象CVE、根拠URL、package、実version、実装fileのhash、確認日・失効日はこのfileが正本です。
@@ -136,10 +132,15 @@ source・frontend・DB・sandboxにはこの例外を適用しません。
 継続が必要な場合も、根拠・実image・hashを再検証して差分をreviewします。
 日付だけの自動更新や、検出を消す目的での対象拡張は行いません。
 
+</details>
+
 ### 未修正Python脆弱性の一時的なリスク受容
 
 同梱の旧policyは2026-10-04に失効しています。当時の承認は現在の許容を与えません。
 以下の評価機構とpolicyは未撤去のため、失効時を含む判定の契約を残しています。
+
+<details>
+<summary>失効済みのリスク受容を判定する条件</summary>
 
 依頼者が承認した未修正脆弱性の一時許容は、修正済み誤検出と区別して
 [`ci/python-runtime-risk-acceptance.json`](../ci/python-runtime-risk-acceptance.json)で管理します。
@@ -159,19 +160,24 @@ raw Grype reportを保持し、summaryでは`exceptions`（修正済み誤検出
 CI成功やprovenanceは、未修正脆弱性がなくなったことを意味しません。
 許容中も全5 imageのscan、E2E、署名、同一commitのCI成功を配備条件とします。
 
+</details>
+
 ## Rootless image検証
 
-専用のGitHub-hosted Ubuntu runnerに、固定versionのDockerをrootlessで構築します。
+[準備スクリプト](../ci/prepare_rootless.sh) は GitHub ホストの Ubuntu ランナー専用です。開発・本番ホストでは実行しません。
+固定版 Docker の Unix ソケットと rootless 設定を照合し、backend のビルド直後に CPU・メモリ・PID 制限を適用して検査します。失敗時は制限を維持したまま停止します。
+
+<details>
+<summary>CI 専用の systemd・D-Bus 設定</summary>
+
 `ci/prepare_rootless.sh`でuser systemd・D-Busとcgroupの委譲を準備します。
 委譲は`/run/systemd/system/user@1001.service.d/`の一時drop-inと`daemon-reload`で設定します。
 既存serviceへの`systemctl set-property Delegate=...`は使用しません。
 setup Actionは独自の`XDG_RUNTIME_DIR`と`sudo`を使うため、runnerに限って
 `DBUS_SESSION_BUS_ADDRESS`をsudo経由でも保持し、実際のuser busへ接続します。
-この準備はGitHub-hosted runner専用です。本番・開発ホストでは実行しません。
-backend imageのbuild直後に、scanと同じCPU・メモリ・PID制限付きPython検査を実行します。
-user busやcgroup設定の不備はそこで失敗させ、制限の解除や検査のskipは行いません。
-明示されたUnix socketとdaemonの`SecurityOptions`を確認してからbuild・scan・testを行います。
-確認できない場合は失敗し、host上のrootful daemonへfallbackしません。
+
+</details>
+
 setup Actionは終了処理にも`rootless`入力を引き継ぐ版を使用します。
 更新時は起動・buildだけでなく、job終了時のrootless daemonのcleanup成功も確認してください。
 
@@ -214,11 +220,19 @@ CIでは対象treeからbuildしたarchiveを用い、mainの検査成功後にG
 
 ### PRで検査したイメージの再利用
 
-mainでは、同じrepositoryからマージしたPRの基本CIとSupply Chain CIが成功し、GitHubに記録された検査対象のmerge treeがmainと一致するとき、PRで検査した5本番イメージを再利用できます。検査済みmerge commitの両親はpush直前のmainと対象PRのheadに一致する必要があります。GitHubがmerge後にrunのPR関連を省略した場合は、記録済みhead repository・branch・SHAに加え、そのbranch名で作られたPRが対象の1件だけでbase変更履歴もないことを確認します。対応が曖昧なら全検査に戻します。PRの独立した完了ジョブが記録したartifact ID、GitHub発行のZIP digest、build record、配布archiveのSHA-256、frontendの日本時間のbuild日と公開リンクを照合します。
+main で [再利用の判定](../ci/reuse_runtime.py) に通ると、PR と同じ `runtime.tar` を使います。
 
-照合できた場合もmainの基本CIと供給網検査を実行し、同じarchiveをrootless Dockerへloadして全image IDを確認し、最新DBで再scanします。Compose・ブラウザー回帰だけを再実行せず、PRのrun・artifact・digest・検査commit・treeを `promotion.json` に保存し、mainのbuild recordとともに署名します。本番で使用する `runtime.tar` はPRの検査に使用したものと同一です。
+1. 同一リポジトリの PR で基本 CI と Supply Chain CI が成功し、検査したマージ結果のツリーが main と一致すること。親は更新直前の main と PR の head です。
+2. GitHub の実行記録から PR の関連付けが消えた場合は、head のリポジトリ・ブランチ・SHA、同名ブランチの PR が一つだけであること、base の変更履歴がないことを確認します。
+3. 独立した完了ジョブが記録した成果物 ID、GitHub 発行の ZIP ダイジェスト、ビルド記録、配布物の SHA-256、画面のビルド日（日本時間）と公開リンクを照合します。
 
-CI・配備・検証基盤の変更（`ci/reuse_runtime.py` の判定）、fork、Supply Chain CIの再実行、候補の期限切れ・取得失敗・照合不一致はmainの通常buildと全検査に戻ります。候補選択後の実image・脆弱性検査が失敗した場合は配備を停止します。週次・手動検査も通常経路です。
+再利用時も基本 CI、供給網検査、rootless Docker での全イメージ ID 照合、最新 DB での再スキャンを行います。
+Compose・ブラウザ回帰は PR の結果を使い、実行 ID・成果物・ダイジェスト・コミット・ツリーを `promotion.json` に残して main のビルド記録と一緒に署名します。
+
+**通常ビルドと全検査に戻る場合**　基盤変更、fork、Supply Chain CI の再実行、期限切れ、取得失敗、照合不一致、候補が曖昧な場合、週次・手動実行。
+候補選択後の実イメージ検査や脆弱性検査に失敗したら配備を停止します。
+
+### 配備前の確認
 
 artifactの存在だけで検査成功や本番適合を判断しないでください。promotion時は次を確認します。
 
@@ -313,36 +327,26 @@ poetry run python ci/supply_chain.py runtime \
 
 ## 問題追加の検査範囲
 
-全問題の参照解答・判定・DB保存、共通UI・障害復旧・image境界はPRで検査し、mainでは下記の再利用条件を満たさない場合に再検査します。
+PR では全問題回帰・DB 保存・共通 UI・障害復旧・イメージ境界を検査します。main は [再利用の条件](#prで検査したイメージの再利用) に従います。
+
 問題ごとの詳細な画面検査だけを、`soj_tools.problem_review`で選択します。
 PRはbase SHAと検査対象merge SHA、main pushはeventのbefore SHAと対象SHAの差分を使います。
 問題data・個別問題test・文書（Markdown）だけなら代表例と変更問題、共通code変更・削除・未知file・差分取得不能・週次・手動実行なら全問題です。
 詳細な対象と手動指定は[Docker統合テスト](../backend/tests/integration/README.md#問題追加時の画面検査)を正本とします。
-画像はbrowser jobごとの`browser-ui-review-<job番号>` artifactへ14日保存します。新問ごとにartifact stepを増やしません。
-
-配備ログに転送時間・host更新時間を出します。
-短縮効果はこれらとjob時間で測定し、並列jobやCI待機時間を重複加算しません。
 
 ## 文書だけの変更
 
-本番imageへ入らないMarkdownだけの変更では、Supply Chainのruntime・regression・browser job（image build・scan・E2E・配備archive作成）と
-本番配備を省略します。`Rootless runtime E2E and image scan`（runtime-result）はこの省略を成功として報告します。判定は`ci/deploy.py`の`documentation_only`を正本とします。
+[判定処理](../ci/deploy.py) が、全変更をイメージや配備に入らない Markdown と確認した場合だけ、runtime・regression・browser と本番配備を省略します。`runtime-result` は省略を成功として報告します。基本 CI と source は実行します。
 
-- 対象は拡張子`.md`のfileだけです。`problems/`、`frontend/src/`、`frontend/public/`、
-  `backend/soj_backend/`・`backend/soj_runner/`・`backend/soj_shared/`、`deploy/`配下はMarkdownでも対象外です。
-  `problems/`はfrontend imageから配信され、他もimageや配備処理へ入り得るためです。
-- 空の差分、差分取得の失敗、GitHub APIの障害は判定不能として、省略せず全検査・配備します。
-- PRはbase SHAと比べます。main pushは直前のpushではなく、**本番更新を確認できた最新commit**と比べます。
-  Supersededで配備されなかったコード変更の後に文書だけのcommitが来ても、未配備のコードを検査・配備するためです。
-- 本番更新の確認は、配備jobが本番の`.soj-deploy/current.json`を読み戻し、対象commitと一致した場合だけ
-  `Record completed production update` stepを実行して記録します。Deployments APIの成功はSuperseded時も
-  記録されるため根拠にしません。直近30回のdeploy runに記録がなければ省略しません。
-- Supply Chainの`changes` jobはdeploy runを読むため`actions: read`を持ちます。書き込み権限は持ちません。
-- Production deployの待機jobは、全CIの成功後に改めて配備済みcommitと比べます。concurrencyで他の配備が
-  終わった後の判定なので、Supply Chain開始時より新しい基準を使います。配備が必要なのにruntime jobが
-  省略されていた場合は、archiveがないため失敗します。同じcommitのSupply Chain CIを再実行してから、
-  Production deployを再実行してください。
-- 週次・手動実行では常にruntime jobを実行します。FastAPI CI・React CI・Supply Chainのsource jobは常に実行します。
+| 対象 | 比較・実行条件 |
+| --- | --- |
+| PR | base SHA と比較 |
+| main | 本番の `current.json` が対象 SHA と一致して `Record completed production update` を記録した最新コミットと比較。取り下げでも成功し得る Deployments API は使わない |
+| 省略不可 | `problems/`、`deploy/`、`frontend/src/`、`frontend/public/`、`backend/soj_backend/`、`backend/soj_runner/`、`backend/soj_shared/` 配下、または Markdown 以外 |
+| 全検査 | 週次・手動、空差分、取得障害、直近 30 回の配備に確認記録がない場合 |
+
+`changes` は `actions: read` で配備記録を参照します。配備側も先行処理が終わってから再判定します。
+配備が必要なのに成果物が省略されていた場合は、同じコミットの Supply Chain CI、Production deploy の順に再実行します。
 
 ## CA信頼ストアの検査
 

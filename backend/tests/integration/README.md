@@ -1,11 +1,6 @@
 # Docker統合テスト
 
-この文書は、Docker統合テストの実行条件、コマンド、検証範囲の正本です。
-
-通常のbackendテストでは、`docker` markerが付いたテストを除外します。
-Docker統合テストは実際のsandboxコンテナを生成・削除するため、
-隔離されたrootless Docker環境でのみ実行してください。
-本番ホストや共有CI runnerでは実行しないでください。
+実コンテナを作成・削除します。**隔離した rootless Docker 専用環境でのみ実施**し、本番や共有 CI runner では実行しません。
 
 ## 実行対象を選ぶ
 
@@ -56,6 +51,9 @@ SOJ_RUN_DOCKER_TESTS=1 poetry run pytest -m docker
 
 ### 基本Dockerテストの検証範囲
 
+<details>
+<summary>DB 権限・実行制限・画像・後処理・nginx の検査項目</summary>
+
 `test_database_roles.py`は専用の一時PostgreSQLで旧行・所有者を維持したrole分離、保存・retention、
 DDL・migration表更新・採番変更・role昇格の拒否、権限の後付け検知とrollback/re-upgradeを検証します。
 
@@ -100,6 +98,8 @@ DDL・migration表更新・採番変更・role昇格の拒否、権限の後付�
   [HTTPの制約](../../../SECURITY.md#ネットワークとhttpの制約)で指定したforwarded headerを
   backendへ転送しないこと
 
+</details>
+
 ## 全問題のsandbox回帰
 
 現在登録されている全問題の回帰テストには、追加の明示指定が必要です。
@@ -109,9 +109,10 @@ SOJ_RUN_DOCKER_TESTS=1 SOJ_RUN_FULL_REGRESSION=1 \
   poetry run pytest -m full_regression
 ```
 
-この回帰ではschema v3の全登録問題から`reference_solution`を読み、実sandboxで実行します。
-runnerとjudgeには起動時検証済みの同じ不変problem repositoryを注入し、fixture、
-期待出力、正解画像がrequestごとのfile再読込なしで利用される経路を検証します。
+[全問題回帰](test_full_problem_regression.py) は登録された回答例を実行します。
+通常は `accepted`、画像問題は `convert` がないため終了コード 127、画像なし、`wrong_image` を確認します。
+正しい JPEG の受理と画素・寸法が異なる画像の拒否は [別の検査](test_remaining_problem_solutions.py) で確認します。
+
 legacy `yaml_data/`とのsemantic一致と意図した改訂の範囲は、
 [問題データ仕様](../../../problems/README.md)に従いnon-Docker testで別途検証します。
 
@@ -120,47 +121,8 @@ legacy `yaml_data/`とのsemantic一致と意図した改訂の範囲は、
 以下の個別testは基本Dockerテストでも実行します。`SOJ_RUN_FULL_REGRESSION`は不要です。
 全登録問題の参照解答をまとめて確認する上記の回帰と、個別の誤答・境界条件の検査を区別してください。
 
-`test_regex_solutions.py`は正規表現1〜10番の参照解答・別解と、部分一致・過剰な抽出・反復や境界の取り違えによる誤答を検査します。
-`test_reservation_problem.py`は未受付者を求める問題の参照解答と3つの別解を実行し、
-集合差の逆転・重複の残存・部分一致による除外・初出判定前の予約抽出を不正解として区別します。
-`test_remaining_problem_solutions.py`は通常21〜51・練習問題の改訂に関係する別解と誤答を検証します。
-画像5問ではテスト用JPEGをsandboxで出力し、想定画像の受理と、異なる画素・寸法の拒否を検査します。
-`test_error_context_solutions.py`は通常61の参照解答・行番号集合を使う別解と、
-前後行の欠落・区間区切りの混入・ERRORの境界誤認・同内容の別行の欠落・重なった行の二重出力を実sandboxで区別します。
-`test_ordering_solutions.py`は通常62・63の参照解答・数値キーや先行作業数を使う別解と、
-辞書順・数値比較方法・逆順・表記の変更・作業の欠落・関係の逆転による誤答を実sandboxで区別します。
-`test_byte_display_solutions.py`はod練習の参照解答・10進バイト経由の別解と、
-重複の省略・入力の空白やLFの削除・文字単位の変換・大文字16進数・アドレス混入の誤答を実sandboxで区別します。
-`test_base64_solutions.py`はBase64練習の参照解答・標準入力経由・折り返し除去の別解と、
-行ごとの復号・空行削除・連続スペースの圧縮・未復号の誤答を実sandboxで区別します。
-`test_unique_visitors_solutions.py`は通常68の参照解答・配列別解と、アクセス回数の集計・失敗の混入・
-訪問者全体や時刻付き全行の重複除去・隣接する組だけの除去・同率逆順の誤答を実sandboxで区別します。
-`test_sha256_solutions.py`はSHA-256練習の参照解・標準入力経由の別解と、末尾LF・全改行・内部スペースの削除、
-ファイル名付き出力・大文字16進数・MD5への取り違えの6誤答を、実sandboxで区別します。
-
-`test_sales_leaders_solutions.py`は通常69の参照解・2回読みの別解と、売上の辞書順比較・同率首位の欠落・
-グループ整列の省略・全体最大値だけの抽出・商品名の逆順を実sandboxで区別します。
-`test_service_changes_solutions.py`は通常71のcomm参照解・配列別解と、片方向のみの抽出・
-多重集合としての比較・ラベル順の整列・追加と削除の逆転・部分一致による名前の欠落を実sandboxで区別します。
-`test_paste_solutions.py`はpaste練習の参照解・awk別解と、直列結合の省略・空行削除や圧縮・
-余分な末尾カンマ・タブ区切り・整列と重複除去の6誤答を実sandboxで区別します。
-`test_fold_solutions.py`はfold練習の参照解・awk別解と、幅の誤り・元の行の連結・
-切り捨て・整列の6誤答、短い行・幅ちょうど・1文字超過・空行の境界条件を検査します。
-`test_pending_tasks_solutions.py`は通常74の参照解・awk別解、接頭辞・元の行番号・整列・空白・番号書式の6誤答と、
-該当なし・1件・10件・空の作業名を確認します。
-`test_problem_printf_solutions.py`はprintf練習の参照解・echo別解、未復元・書式との混同・
-タブ破壊・二重解釈の5誤答、6境界条件とecho別解のoption解釈の限界を実sandboxで確認します。
-Supply Chain CIは既存の13ファイル・34項目に加え、`test_problem_*_solutions.py`に一致する新しい個別解法testを自動収集します。
-一致するfileがない場合は既存の検査をそのまま実行します。全Docker統合テストとは別です。
-全問題回帰では、画像以外の回答例の正解と、画像問題の掲載回答例が `convert` 未収録で画像を出力できないことを確認します。
-`test_new_standard_solutions.py`は通常53〜60の参照解答と別解、および初出優先、差の逆転、
-境界の部分一致、空欄を失う分割、大小文字の未統一、結合キーの重複除去、
-タブの固定幅置換・元のスペースの変更、終了時刻を含む区間、指定された集計時刻の欠落の誤答を実sandboxで区別します。
-
-`test_revised_standard_solutions.py`は改訂した通常問題3・5〜20の参照解答・別解と、
-累積の欠落、丸め違い、改行の全削除、探索範囲の不足、記録や空白の破壊、置換漏れに加え、
-行列の向き、逐次置換、集合の取りこぼし、数値順・安定性、1の素数扱い、
-不等号の境界、最短周期との混同、素因数集計の重複除去等の誤答を区別します。
+新問のテストは `test_problem_*_solutions.py` に置くと CI が自動収集します。
+[正規表現](test_regex_solutions.py) や [集合差](test_reservation_problem.py) の例を参考に、回答例・別解と区別したい誤答を選びます。
 
 ## CA信頼ストアの回帰
 
@@ -171,13 +133,6 @@ networkを使わず実imageのOS・Python・Node CAを公開証明書fixtureと�
 このCLIはpytestのmarkerとは別の明示commandで、通常の非Docker unit testでは起動しません。
 
 ## 本番runtime imageの検証
-
-Debianのbackend・runnerは実収録zlib packageのvendor修正下限に加え、
-通信なしで通常のnative gzip書き込み・CRC結合を検査します。
-CI用browserの別Python baseも起動時に実package下限を確認します。
-upstreamのversion文字列だけではDebian backportを区別できません。
-固定versionと限定更新の範囲は[是正記録](../../../docs/security/dependency-remediation-history.md#2026-11-09のdebian-zlib更新)を参照してください。
-
 
 `test_runtime_images.py`は追加の明示flagと、本番5種類のbuild済みimageを必要とします。
 [共通準備](#共通準備と基本dockerテスト)でsandbox・派生DBを用意し、rootless環境を確認したうえで、
@@ -196,6 +151,18 @@ SOJ_RUN_DOCKER_TESTS=1 SOJ_RUN_RUNTIME_IMAGE_TESTS=1 \
     backend/tests/integration/test_sandbox_health_docker.py
 ```
 
+本番と同じ制限で一時環境を作り、判定から DB 保存までを確認します。
+本番ボリュームや公開ポートは使わず、終了時はテスト所有の資源だけを回収します。
+
+<details>
+<summary>イメージ別の検査項目と監視 CLI の確認範囲</summary>
+
+Debianのbackend・runnerは実収録zlib packageのvendor修正下限に加え、
+通信なしで通常のnative gzip書き込み・CRC結合を検査します。
+CI用browserの別Python baseも起動時に実package下限を確認します。
+upstreamのversion文字列だけではDebian backportを区別できません。
+固定versionと限定更新の範囲は[是正記録](../../../docs/security/dependency-remediation-history.md#2026-11-09のdebian-zlib更新)を参照してください。
+
 backend・runner・frontend・DB・sandboxの本番5種類について、OCI versionラベルが製品versionの正本と一致することを確認します。
 backend・runnerでは、両最終イメージのlibc6・libc-binがDebianの修正revision以降であることを確認します。
 frontendでは、実際のnginx binaryとExpat・XSLT・X11/XPM・Brotli・zlib packageが公開修正版以降であること、不要なcurl/wcurl・libcurl packageと共有libraryが存在しないことも確認します。
@@ -204,11 +171,9 @@ nginx単体testのbaseは`frontend/Dockerfile`から読み取り、本番baseの
 ホスト監視CLIのtestは、別ownerを除外し、runner停止・削除後のsandbox残存を読み取りだけで検出することを確認します。
 
 実imageのPython・Expat修正版、非rootでの共有・専用package全moduleのimport、
-開発tool・逆側package・runner側Pillowの不在、問題data読込、socket補助groupの
-必要性を確認します。一時的なbackend・runner・PostgreSQLを内部networkへ配置し、
-Composeと同じ実行制限でtext/image判定とDB保存まで検証します。test ownerだけの
-sandbox・container・networkを終了時に回収し、本番volumeや公開portは使用しません。
-frontend/nginxとbrowserを含む検証は、次のCompose E2Eで行います。
+開発tool・逆側package・runner側Pillowの不在、問題data読込、socket補助groupの必要性を確認します。
+
+</details>
 
 ## ComposeとブラウザのE2E
 
@@ -317,8 +282,8 @@ browser上のGIFアニメーションとJPEGでの採点・GIF表示の両立、
 CIでは共通機能・正規表現・各問題の画像を、browser jobごとの`browser-ui-review-<job番号>` artifactへ14日間保存します。
 保存pathは[Supply Chain CI](../../../.github/workflows/supply_chain.yaml)を正本とします。
 
-問題ごとの詳細表示は共通関数で検査し、独立した期待値は各問題のdata検査で確認します。
-新問ごとに表示関数、固定提出件数、画像保存stepを追加しません。
+CI の対象は [問題追加](../../../docs/CI.md#問題追加の検査範囲) と [文書のみ](../../../docs/CI.md#文書だけの変更) の条件で決まります。
+対象を絞っても全問題回帰の件数は変わりません。新問ごとの画面関数・提出件数・保存ステップの追加は不要です。
 
 - `SOJ_BROWSER_PROBLEM_IDS='["STANDARD-00000065"]'`のようにJSON配列を指定すると、指定問題と
   空白・空行・日本語の代表例Base64、通常カテゴリの代表例68を検査します。正規表現代表例1も共通検査に含みます。
@@ -326,10 +291,11 @@ CIでは共通機能・正規表現・各問題の画像を、browser jobごと�
 - 全件modeでは`SOJ_BROWSER_SHARD=k/n`（既定`0/1`）で、ID順にn個へ分けたk番目の問題だけを開きます。
   CIはn=3の3 jobで並列に検査し、各問題をちょうど1回検査します。共通機能の検査は各jobで実施します。
   指定問題だけのmodeは分割しません。分割と件数照合は`soj_tools.problem_review.browser_plan`を正本とします。
-- CIは問題dataと個別test・文書だけの変更なら追加・変更したIDを自動選択します。
-  文書はMarkdown（`*.md`）で、frontendが取り込み得る`frontend/src/`・`frontend/public/`配下を除きます。
-  文書だけの変更では代表例だけを検査します。
-  不明IDを手動指定した場合は失敗させ、指定漏れを成功として扱いません。
+- 不明な ID を指定すると検査は失敗します。
+
+<details>
+<summary>画面ごとの検査項目と保存ファイル名</summary>
+
 - 共通関数`check_problem`で詳細を確認する各対象は1回だけ実提出し、結果を保持して日英320/1440pxの表示を確認します。
   text問題では入力・想定出力・実提出結果を`text_content()`の完全一致で照合し、Base64練習を含む空行、日本語、連続スペース、末尾LFを保持します。
   画像問題では正解画像と結果画像の表示を確認します。カテゴリから問題を選んだ際のURL更新も確認し、
@@ -340,7 +306,8 @@ CIでは共通機能・正規表現・各問題の画像を、browser jobごと�
   全件modeのREGEXは`check_problem`の対象から外し、共通機能の画像も同じartifactへ保存します。
 - 提出件数は選択対象から独立に算出し、すべてのIDの一意性とtest DB保存を検査します。
   全件modeにも対応するためbrowserの待機上限は900秒です。
-- 全問題回帰の対象はこの選択値で減らしません。新問の参照解・別解・誤答の実sandbox検査も別途実行します。
+
+</details>
 
 ローカルで新問だけの画面を調べる例（上記のCompose imageとimage参照の環境変数を準備した後）：
 

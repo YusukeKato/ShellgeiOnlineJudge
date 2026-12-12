@@ -1,9 +1,8 @@
 # リリース手順
 
-この文書は製品バージョンの管理、本番反映、GitHub Releases公開までの手順の正本です。
-現在のバージョンは下記の正本、各リリースの内容は[更新履歴](../UPDATE_HISTORY.md)を参照してください。
-タグ・GitHub Releaseの公開と本番反映は、検証結果をレビューしてから行います。
-バージョン更新は、本番の動作確認と[GitHub Releasesへの公開・完了確認](#github-releasesへの公開と完了確認)までを含みます。
+[版の更新](#バージョンの正本) → [移行・復旧の準備](#更新と復帰) → [検査と本番確認](#公開前の確認) → [GitHub Releases](#github-releasesへの公開と完了確認)
+
+本番反映とタグ・Release の公開は、検証結果をレビューしてから行います。
 
 ## バージョンの正本
 
@@ -28,10 +27,7 @@ poetry run pytest backend/tests/test_release_version.py
 public APIの`api_version`、問題の`schema_version`、runnerの`protocol_version`は
 互換性を表す別の値です。製品version更新に合わせた自動変更は行いません。
 
-## v3の変更内容
-
-v3系の変更概要は[更新履歴](../UPDATE_HISTORY.md#v3系の変更概要)を正本とします。
-移行と復帰の判断は[次の表](#更新と復帰)を参照してください。
+[v3 の変更概要](../UPDATE_HISTORY.md#v3系の変更概要)
 
 ## 更新と復帰
 
@@ -40,7 +36,7 @@ v3系の変更概要は[更新履歴](../UPDATE_HISTORY.md#v3系の変更概要)
 | API利用者 | 新規clientは`/api/v3/submissions`へ対応。旧`/api/shellgei`は互換用に維持 | [API移行](./API.md) |
 | 問題データ | 移行baselineの保持・validation・全登録問題の回帰を実施し、backendとrunnerのrevisionを一致させる | [問題データ](../problems/README.md) |
 | サーバ設定 | rootless socket、runner認証、DB通常用／migration用URL、sandboxのimmutable IDを設定 | [本番運用](./PRODUCTION.md) |
-| DB | 整合性のあるbackupと旧設定を保存。旧frontend/backendを停止して管理処理を実施 | [更新デプロイ](./PRODUCTION.md#更新デプロイ) |
+| DB | 復元が必要なら事前に DB と設定を保存。[自動配備](AUTODEPLOY.md) は自動バックアップなし | [手動更新](PRODUCTION.md#更新デプロイ) |
 | 障害時 | 旧image・commit・設定を保持。schema・権限・port公開の互換性を確認して復帰 | [ロールバック](./PRODUCTION.md#ロールバック) |
 
 DB migration失敗時はサービス更新へ進みません。単に旧コードへ戻すだけではDB schemaと権限は戻りません。

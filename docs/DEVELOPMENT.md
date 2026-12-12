@@ -1,17 +1,15 @@
-# 開発環境の構築・テスト・起動
-
-開発用PCでの準備、Dockerを使わない検査、Compose起動、変更の反映はこの文書を正本とします。
-API・問題・隔離の仕様はそれぞれの正本を参照し、ここでは作業に必要な順序を説明します。
+# 開発とテスト
 
 ## 目的別の入口
 
-| 行いたいこと | 必要な準備と読む順序 |
+[前提環境](#前提環境) と [リポジトリの取得](#リポジトリの取得) を確認して、必要な手順だけを実行します。
+
+| 目的 | 手順 |
 | --- | --- |
-| Pythonを検査する | [前提環境](#前提環境) → [リポジトリの取得](#リポジトリの取得) → [ホストでの検査](#ホストでの検査)のPython各節。Docker・DB・TLSは不要 |
-| frontendを検査する | [前提環境](#前提環境) → [リポジトリの取得](#リポジトリの取得) → [frontendの検査](#frontendをホストで検査する場合)。Python・Docker・DB・TLSは不要 |
-| 全体を起動する | [前提環境](#前提環境) → [リポジトリの取得](#リポジトリの取得) → [rootless設定](#rootless-dockerの設定) → [環境変数](#開発用の環境変数) → [TLS](#開発用tls証明書) → [Compose起動](#composeでの起動) |
-| コードや問題を変更する | 対象の[backend](../backend/README.md)・[frontend](../frontend/README.md)・[作問ガイド](./problem-authoring.md) → [変更の反映](#変更を反映する) → [変更別の検査](#変更内容に応じた検査) |
-| Dockerを使って検証する | [Docker統合テスト](#docker統合テスト) → 統合テスト文書の検査選択表と実行条件 |
+| 手元で検査する | [Python](#python環境の準備) または [frontend](#frontendをホストで検査する場合)。Docker・DB・TLS は不要 |
+| 全体を起動する | [rootless Docker](#rootless-dockerの設定) → [環境変数](#開発用の環境変数) → [TLS](#開発用tls証明書) → [Compose](#composeでの起動) |
+| 変更を確認する | [変更の反映](#変更を反映する) → [検査の選択](#変更内容に応じた検査) → 必要なら [Docker 統合テスト](#docker統合テスト) |
+| 起動できない | [よくある問題](#よくある問題) · [停止と再起動](#停止再起動) |
 
 Compose・sandboxを実行する場合はrootless Dockerが必須です。通常ユーザーを`docker`グループへ追加せず、
 提出コマンドをホストやbackendのshellで実行しないでください。
@@ -35,6 +33,9 @@ Compose・rootlessの手順はLinuxのshellで実行します。
 Composeでbuildするだけなら、ホストへのPython開発環境・Poetry・Node.js・Yarnの導入は不要です。
 production containerのPythonは3.12です。
 
+<details>
+<summary>Ubuntu でツールを準備する例</summary>
+
 Ubuntu系で必要な基本ツールを導入する例です。検査だけなら利用しないツールの導入は不要です。
 
 ```sh
@@ -57,6 +58,8 @@ rootless用スクリプトがない場合は、Docker公式リポジトリから
 ```sh
 sudo apt-get install -y docker-ce-rootless-extras
 ```
+
+</details>
 
 ## リポジトリの取得
 
@@ -119,15 +122,8 @@ poetry run mypy .
 poetry run pytest -m "not docker"
 ```
 
-CIは、[前提環境](#1-前提環境)に記載したすべてのPython versionで
-同じ検査を実行します。
-Ruffのlint対象は`pyproject.toml`の`lint.select`に明記しています。
-Ruff本体の更新で検査範囲が意図せず増えないよう、従来の`E4`・`E7`・`E9`・`F`を維持します。
-新しいルールの導入は、必要なコード修正と合わせて別途レビューします。
-pytestの収集時はtest専用のmemory SQLite URLを明示し、ホストのDB設定を引き継ぎません。
-実PostgreSQLを使用するtestは専用fixtureで接続先を準備します。
-CIの権限・workflow検証・secret/依存/image scan・SBOM・provenanceは
-[CIとソフトウェア供給網の検査](./CI.md)を正本とします。
+CI の検査範囲は [CI 手順](CI.md)、Ruff の対象は [pyproject.toml](../pyproject.toml) の `lint.select` に従います。
+pytest は収集時にテスト用 SQLite を使い、実 PostgreSQL は専用の環境で検査します。
 
 問題追加のみの場合のローカル検証とCIの分担は、[問題作成ガイド](./problem-authoring.md#作成・検証の進め方)を参照してください。
 WSL検証のために作業treeの改行を一時変換する場合は、復元処理とDocker検査を並列実行しないでください。
@@ -163,6 +159,9 @@ UIの起動・API接続の案内は[frontend文書](../frontend/README.md#開発
 
 ## rootless Dockerの設定
 
+<details>
+<summary>初回のみ　専用ホストに rootless Docker を導入する</summary>
+
 rootless Dockerの詳細とディストリビューション別の前提条件は、
 [Docker公式rootless mode手順](https://docs.docker.com/engine/security/rootless/)を参照してください。
 
@@ -190,25 +189,16 @@ systemctl --user enable --now docker
 sudo loginctl enable-linger "$(whoami)"
 ```
 
-現在のshellでrootless socketを使用します。
+</details>
+
+### 接続先の確認
+
+通常ユーザーのシェルで実行します。`Security Options` に `rootless` がなければ停止します。
 
 ```sh
 export DOCKER_HOST="unix://${XDG_RUNTIME_DIR}/docker.sock"
 docker context use rootless
 docker info
-```
-
-`docker info`の`Security Options`に`rootless`が表示されることを確認してください。
-
-次の処理もこの条件を検証し、rootful daemonへの接続を拒否します。
-
-- Compose起動用wrapper
-- runnerの起動処理
-
-毎回設定する場合は、利用中のshellの設定ファイルへ次の行を追加できます。
-
-```sh
-export DOCKER_HOST="unix://${XDG_RUNTIME_DIR}/docker.sock"
 ```
 
 ### cgroupによる制限の確認
@@ -225,6 +215,9 @@ cat "/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.
 - Dockerがcgroup v2を使用している
 - cgroup driverがsystemdである
 - controller一覧に`cpu`、`memory`、`pids`が含まれる
+
+<details>
+<summary>コントローラーが不足するときの設定</summary>
 
 controllerが不足する場合は、
 [Docker公式rootless modeのTips](https://docs.docker.com/engine/security/rootless/tips/#limiting-resources)に従い、
@@ -248,6 +241,8 @@ Delegate=cpu cpuset io memory pids
 sudo systemctl daemon-reload
 systemctl --user restart docker
 ```
+
+</details>
 
 runnerは起動時にcgroup v2とsystemd driverを確認し、
 各sandboxへCPU、メモリ、PID数の上限が実際に反映されたことも検査します。
@@ -316,36 +311,25 @@ daemon移設やUID/GID mappingを変更した場合は再確認します。値�
 
 ### 共通する環境変数の条件
 
-設定名・既定値は[`.env.example`](../.env.example)、この節は開発・本番の共通条件、
-本番固有の設定は[本番手順](./PRODUCTION.md#本番用の設定)を正本とします。
-共通条件は次のとおりです。
+開発・本番共通です。[本番固有の設定](PRODUCTION.md#本番用の設定) も確認してください。
 
-- `POSTGRES_USER`・`POSTGRES_PASSWORD`と`MIGRATION_DATABASE_URL`の管理資格情報を一致させる
-- `DATABASE_URL`は別の専用ユーザー・別passwordとし、両URLは同じhost・port・DBを指す
-- backendの`DATABASE_URL`に既定値はない。Compose外でも明示し、未設定・空・空白だけなら起動を拒否する。URL/driver初期化失敗時は資格情報を含まない固定の診断を出す
-- 管理CLIは明示的なPostgreSQL URL（`postgresql`または`postgresql+psycopg2`）を要求し、query optionを受け付けない
-- 通常用role名は小文字英字またはunderscoreで始まる小文字英数字/underscoreの63文字以内とし、`pg_`で始めない
-- `DATABASE_OPERATION_TIMEOUT_SECONDS`は1以上の整数にする
-- `RUNNER_SHARED_SECRET`には`openssl rand -hex 32`で生成した値を設定する
-- runnerとbackendへ同じ`RUNNER_SHARED_SECRET`が渡される
-- `SANDBOX_IMAGE_ID`は[開発用sandboxのbuildとID保存](#composeでの起動)に従って設定する
-- `SANDBOX_OWNER_ID`は同じDocker daemon上の他環境と重複させない
-- `DOCKER_SOCKET_GID`には上記手順で確認したcontainer内のsocket GIDを設定する
-- URLの予約文字を含むパスワードは、両DB URL側でpercent-encodingする
-- TLS証明書の配置を変える場合は、`TLS_CERTIFICATE_PATH`と
-  `TLS_PRIVATE_KEY_PATH`を合わせる
+| 設定 | 条件 |
+| --- | --- |
+| 管理用 DB | `MIGRATION_DATABASE_URL` は `POSTGRES_USER`・`POSTGRES_PASSWORD` と一致。管理 CLI は `postgresql` または `postgresql+psycopg2` でクエリ指定不可 |
+| 通常用 DB | `DATABASE_URL` は同じホスト・ポート・DB で、ユーザーとパスワードは管理用と分離。未設定・空白は起動不可。両 URL の予約文字はパーセントエンコード |
+| 通常ロール | 先頭は英小文字か `_`、以降は英小文字・数字・`_`。63 文字以内で `pg_` 始まりは禁止 |
+| タイムアウト | `DATABASE_OPERATION_TIMEOUT_SECONDS` は 1 以上の整数 |
+| 内部認証 | `openssl rand -hex 32` で作成した `RUNNER_SHARED_SECRET` を backend と runner で共有 |
+| 実行環境 | [ビルドした ID](#composeでの起動) を `SANDBOX_IMAGE_ID` に設定。`SANDBOX_OWNER_ID` は同じ daemon 内で一意にし、`DOCKER_SOCKET_GID` はコンテナ内の実測値を使用 |
+| TLS | 配置先を変えたら `TLS_CERTIFICATE_PATH` と `TLS_PRIVATE_KEY_PATH` を合わせる |
 
-実行ログの保持仕様は、
-[SECURITY.mdの「実行ログとDockerログ」](../SECURITY.md#実行ログとdockerログ)を参照してください。
-
-backendはDBを自動migrationせず、準備済みschemaと通常実行roleを起動時に検証します。
-ComposeのDBは内部networkだけで使用し、loopbackを含むhost portへ公開しません。
-管理方法は次の手順を使用してください。
-
-CLIと権限設定の契約は[backendの実行ログとDB migration](../backend/README.md#実行ログとdb-migration)、
-既存環境の移行・rollbackは[本番運用](./PRODUCTION.md#更新デプロイ)を参照してください。
+backend は起動時にスキーマと権限を検証し、自動移行は行いません。DB は内部ネットワーク専用で、ループバックにも公開しません。
+[管理 CLI と権限](../backend/README.md#実行ログとdb-migration) · [保持期限](../SECURITY.md#実行ログとdockerログ) · [既存 DB の移行](PRODUCTION.md#更新デプロイ)
 
 ### DBへの管理アクセス
+
+<details>
+<summary>移行・SQL 調査・別の開発 DB を使う場合</summary>
 
 ComposeのDB管理は、起動済みDBに対して一時的な管理serviceを実行します。
 backend/frontendを停止してからmigrationとrole設定を行い、成功時だけ再開します。
@@ -368,6 +352,8 @@ Composeと別に用意した開発DBへホストのPythonから接続する場�
 ```sh
 PYTHONPATH=backend poetry run python -m soj_backend.database_admin head
 ```
+
+</details>
 
 <a id="5-開発用tls証明書"></a>
 
@@ -459,14 +445,10 @@ frontend nginxの現在のHTTP制約とDockerログの上限は、
 
 ## 変更を反映する
 
-まず対象の責務と仕様を確認します。公開APIは[API仕様](./API.md)、問題は[作問ガイド](./problem-authoring.md)・
-[問題データ](../problems/README.md)、Docker・隔離・上限の変更は[SECURITY.md](../SECURITY.md)が入口です。
-入力検証 → runner実行 → 判定 → DB保存のどこを変更するかを[backendの構成](../backend/README.md)で確認し、
-再現条件と必要な検査を決めます。作業・文書同期・commitの規約は[AGENTS.md](../AGENTS.md)に従います。
-
 | 変更対象 | 起動済み環境への反映で必要なこと |
 | --- | --- |
-| 文書のみ | サービスのbuild・再起動は不要 |
+| イメージに含まれない文書 | 再起動不要。[配備を省略できる条件](CI.md#文書だけの変更) を確認 |
+| `problems/README.md` | frontend に同梱されるため、配信内容を変えるには frontend を再ビルド・再作成 |
 | frontendのコード・nginx・`VITE_*` | frontendを再buildし、コンテナを再作成。`VITE_*`はbuild時に埋め込まれる公開値 |
 | backendのコード | backendとmigrateの両serviceを再build。DB更新がある場合は管理手順に従い、backendを再作成 |
 | runnerのコード | runnerを再build・再作成し、readinessを確認 |
@@ -513,23 +495,10 @@ CI・公開前確認は[CI文書](./CI.md)・[リリース手順](./RELEASE.md)�
 
 ### Docker統合テスト
 
-実行条件、必要なイメージ、コマンド、検証内容は、
-[Docker統合テスト](../backend/tests/integration/README.md)を正本とします。
-このテストは実際にsandboxコンテナを生成・削除します。
-実UI・nginx・backend・runner・DBを通す
-[ComposeとブラウザのE2E](../backend/tests/integration/README.md#composeとブラウザのe2e)は、
-専用imageのbuildと追加flagが必要です。
-
-次のような極端な負荷条件を扱う耐性試験は、
-日常利用の開発PCや本番ホストで実行しないでください。
-
-- fork bomb
-- ディスク枯渇
-- Docker daemon停止
-- 大量コンテナ生成
-
-これらの試験には、ホスト側watchdogとスナップショット復元手段を備えた
-使い捨てVMが必要です。
+[選択表](../backend/tests/integration/README.md) で必要なイメージ・有効化フラグ・スキップ条件を確認します。
+実コンテナを作成・削除するため専用の rootless 環境を使います。
+fork bomb、ディスク枯渇、daemon 停止、大量コンテナ生成などの耐性試験は開発 PC や本番で禁止です。
+ホスト側 watchdog と復元手段を備えた使い捨て VM に限定してください。
 
 <a id="8-停止・再起動"></a>
 
@@ -554,6 +523,9 @@ restartは同じimage・設定のサービスを再起動する操作です。�
 
 ### rootful daemonへの接続エラー
 
+<details>
+<summary>原因と確認方法</summary>
+
 `DOCKER_HOST`と`.env`の`DOCKER_SOCKET_PATH`を確認します。
 
 ```sh
@@ -562,7 +534,12 @@ printf '%s\n' "${XDG_RUNTIME_DIR}/docker.sock"
 docker info --format '{{json .SecurityOptions}}'
 ```
 
+</details>
+
 ### runnerがsandboxイメージを見つけられない
+
+<details>
+<summary>原因と確認方法</summary>
 
 rootfulとrootlessのイメージは共有されません。rootless socketを指定した同じshellでbuildし、設定したIDが存在することを確認してください。
 
@@ -574,7 +551,12 @@ docker image inspect "$SANDBOX_IMAGE_ID"
 
 表示IDを`.env`へ保存し、[変更の反映](#変更を反映する)の手順でrunnerを再作成してください。
 
+</details>
+
 ### TLSファイルのmountに失敗する
+
+<details>
+<summary>原因と確認方法</summary>
 
 `.env`のパスとファイル権限を確認します。
 
@@ -583,7 +565,12 @@ ls -l deploy/tls/fullchain.pem deploy/tls/privkey.pem
 ./deploy/rootless-compose.sh config --quiet
 ```
 
+</details>
+
 ### Docker統合テストだけ失敗する
+
+<details>
+<summary>原因と確認方法</summary>
 
 rootless判定とcgroup controllerを再確認してください。
 
@@ -591,3 +578,5 @@ Unix socket接続が制限される環境では、rootless Dockerがホストで
 Docker統合テストを実行できないことがあります。
 Permission denied等でsocketに接続できない場合は、実行環境のアクセス制限を確認し、未実施の統合検査として報告します。
 rootful接続やsandbox制限の緩和で回避しないでください。
+
+</details>

@@ -1,37 +1,18 @@
 # セキュリティモデルと制約
 
-ShellgeiOnlineJudgeは、インターネット経由で入力された任意のシェルコマンドを
-sandboxコンテナ内で実行するサービスです。
-この文書は、現在のセキュリティ仕様と制限値の正本です。
+外部入力はすべて信頼せず、提出はネットワークを切った使い捨ての sandbox でだけ実行します。
+**rootless Docker でもカーネルとホストは共有します。** runner の侵害やホスト障害の影響は残ります。
 
-現在の未解決課題、対応状況、優先順位は、
-[セキュリティ課題と対応状況](./docs/security/README.md)を参照してください。
-
-環境構築やテストは[開発環境](./docs/DEVELOPMENT.md)、
-本番環境で必要な設定と運用確認は[本番運用](./docs/PRODUCTION.md)を参照してください。
+[未解決課題](docs/security/README.md) · [開発環境](docs/DEVELOPMENT.md) · [本番運用](docs/PRODUCTION.md)
 
 ## 目次
 
-- [実行経路](#実行経路)
-- [sandboxコンテナの設定](#sandboxコンテナの設定)
-- [実行時間と同時実行数](#実行時間と同時実行数)
-- [stdout、stderr、画像](#stdoutstderr画像)
-- [リクエストごとのデータ分離](#リクエストごとのデータ分離)
-- [コンテナの終了処理](#コンテナの終了処理)
-- [実行ログとDockerログ](#実行ログとdockerログ)
-- [rootless Dockerの強制](#rootless-dockerの強制)
-- [frontendのbrowser境界](#frontendのbrowser境界)
-- [backend・runnerの実行権限とDB role](#backendrunnerの実行権限)
-- [runnerとDocker socketの権限](#runnerとdocker-socketの権限)
-- [ネットワークとHTTPの制約](#ネットワークとhttpの制約)
-- [依存関係とイメージの制約](#依存関係とイメージの制約)
-- [必要な追加対策](#必要な追加対策)
-
-基本方針は次のとおりです。
-
-- 利用者の意図にかかわらず、外部入力には同じセキュリティ制御を適用する
-- 外部入力をセキュリティ境界の外側にあるデータとして扱う
-- Dockerコンテナやrootless Dockerだけを完全なセキュリティ境界とみなさない
+| 確認すること | 該当箇所 |
+| --- | --- |
+| 提出を隔離する仕組み | [経路](#実行経路) · [コンテナ設定](#sandboxコンテナの設定) · [実行枠と時間](#実行時間と同時実行数) · [回収](#コンテナの終了処理) |
+| データの扱い | [出力と画像](#stdoutstderr画像) · [入力の分離](#リクエストごとのデータ分離) · [ログと保持期限](#実行ログとdockerログ) |
+| 権限 | [rootless](#rootless-dockerの強制) · [ブラウザ](#frontendのbrowser境界) · [サービスと DB](#backendrunnerの実行権限) · [Docker ソケット](#runnerとdocker-socketの権限) |
+| 公開時の対策 | [通信と HTTP](#ネットワークとhttpの制約) · [依存とイメージ](#依存関係とイメージの制約) · [追加対策](#必要な追加対策) |
 
 ## 実行経路
 
@@ -44,42 +25,17 @@ frontend（nginx）
                 -> sandboxコンテナ
 ```
 
-backendにはDocker socketをmountしません。
-Docker操作は、ホストへportを公開しないrunnerだけが行います。
-sandboxコンテナにはDocker socketをマウントしません。
+Docker ソケットを持つのは内部 runner だけです。backend と sandbox には渡しません。
+sandbox は常に `network_mode=none` で実行し、外部・Compose 内・ホストへの通信を許可しません。
 
-利用者が入力したコマンドには、外部ネットワーク、Compose内部network、
-ホストへの通信経路を提供しません。sandboxコンテナは常に
-`network_mode=none`で実行し、この制約を無効化または緩和してはいけません。
-これは設計および設定上の保証であり、Docker runtimeやkernelに未知の脆弱性が
-存在しないことまで保証するものではありません。
-
-backendからrunnerへ送る実行内容のfieldは次の2つだけです。
-
-- shell command
-- problem ID
-
-internal protocolの検証用metadataとして、protocol version、problem dataのSHA-256
-revision、backend生成のrequest IDも送信します。revisionの対象と算出方法は
-[問題データ](./problems/README.md#problem-data-revision)を参照してください。
-runner APIは共有secretで認証し、イメージ名、mount、capability、device、
-privileged modeなどのDocker optionを受け付けません。
+[内部 API](backend/README.md#内部runner-protocol) は共有シークレットで認証します。実行内容はコマンドと問題 ID のみです。
+プロトコル版・[問題データの SHA-256](problems/README.md#problem-data-revision)・リクエスト ID を照合します。
+イメージ、マウント、権限、デバイスなどの Docker オプションは受け付けません。
 
 ## sandboxコンテナの設定
 
-1つのrunnerプロセスは、起動時に3個のsandboxコンテナを準備します。
-管理対象数の上限も3個です。
-
-管理対象には次のコンテナを含みます。
-
-- poolで待機しているコンテナ
-- コマンドを実行しているコンテナ
-- 削除に失敗したコンテナ
-
-削除に失敗した場合は実行可能数を減らし、上限を超える代替コンテナを生成しません。
-container削除時は関連する匿名volumeも同時に削除します。
-
-sandboxコンテナには次の設定を適用します。
+runner は起動時に 3 コンテナを用意します。待機中・実行中・削除失敗分の合計も最大 3 個です。
+削除時は匿名ボリュームも破棄し、失敗分の枠は補充しません。
 
 - sandbox imageを必須の`SANDBOX_IMAGE_ID`で指定し、SHA-256のimmutable ID/referenceだけを許可
   （build・更新手順は[本番運用](./docs/PRODUCTION.md#sandbox専用image)を参照）
@@ -137,26 +93,13 @@ escapeを防ぐ保証にはなりません。
 
 ## 実行時間と同時実行数
 
-シェルコマンドの既定実行時間は10秒です。
-stdoutやstderrを出さない処理も独立したwatchdogの対象になり、期限到達時はコンテナを停止します。
+| 制限（runner プロセスごと） | 上限到達時の動作 |
+| --- | --- |
+| 実行時間は既定 10 秒 | 出力がなくても独立した watchdog がコンテナを停止 |
+| 同時実行は最大 3 件 | キューに積まず busy を返す。タイムアウト後も実際のワーカー終了まで枠を保持 |
+| 開始は平均 1 件/秒、瞬間最大 3 件 | ロック付きトークンバケットで制御し、枯渇時は DB・Docker 操作前に busy を返す |
 
-1つのrunnerプロセスが同時に実行するsandbox処理は最大3件です。
-
-- 上限到達時のリクエストはqueueへ追加しない
-- APIはbusy応答を返す
-- asyncio timeout後もworker threadが動作している場合は実行枠を保持する
-- worker threadの終了後に実行枠を解放する
-
-sandbox実行の開始頻度には、runnerプロセスごとに次の制限を適用します。
-
-- 平均1件/秒
-- 起動直後または未使用時の即時実行は最大3件
-- lockで保護したtoken bucketを使用する
-- tokenがないrequestはDB操作やDocker操作の前にbusy応答を返す
-
-これらの上限はrunnerプロセス単位です。
-複数workerまたは複数replicaでは上限が共有されず、プロセス数に応じて
-合計実行数、コンテナ数、runnerの許容開始頻度が増えます。
+複数プロセスやレプリカで枠を共有しないため、増設すると全体の上限も増えます。
 
 ## stdout、stderr、画像
 
@@ -200,73 +143,19 @@ schemaのpath・MIME、JPEG/GIF形式を検証し、寸法・frame数・RGBA画�
 
 ## リクエストごとのデータ分離
 
-次のファイルは、リクエストごとのtar archiveとしてrunnerメモリ上に生成します。
+runner はスクリプトと入力ファイルをリクエストごとにメモリ上の tar にまとめ、Base64 で Docker exec の一時環境変数に渡します。
+sandbox 内では読み取り専用の `base64` と `tar` を使う固定コマンドで `/work` に展開します。入力をコマンドに連結せず、ホストの一時ファイルも共有しません。
 
-- ユーザーが入力したシェルスクリプト
-- 問題の入力ファイル
-
-リクエスト間で共有するホスト側一時ファイルは使用しません。
-archiveはrunnerでBase64へencodeし、Docker execの一時的な環境変数として渡します。
-sandbox内の固定コマンドがBase64をdecodeし、read-only root filesystem上の
-`base64`と`tar`を使用して`/work`へ展開します。
-利用者の入力内容を展開コマンドへ連結しません。
-
-problem IDには、ファイルパスへ使用する前に次の検証を適用します。
-
-- 長さは1文字以上64文字以下
-- ASCIIの英字、数字、区切りのハイフンだけを許可
-- 先頭、末尾、連続するハイフンを許可しない
-- path separator、ピリオド、underscore、空白、制御文字を許可しない
-
-この検証は次の入力経路と内部処理へ適用します。
-
-- shell実行APIのJSONに含まれる`problem_id`
-- 問題取得APIのURL parameter
-- sandboxへ問題入力を渡す処理
-- 判定用YAMLと画像を読み込む処理
-
-形式が正しくても登録されていないproblem IDは、
-sandboxの取得やDB照会を開始する前に404で拒否します。
-
-shell commandには次の検証を適用します。
-
-- carriage returnを除去して改行を正規化
-- 長さは1文字以上1,000文字以下
-- NULを許可しない
-- UTF-8としてencodeできない文字列を許可しない
-- JSONに定義されていない追加fieldを許可しない
-
-shell commandの改行、空白、記号、通常のUnicode文字は、
-任意のshell commandを扱うサービス仕様として許可します。
+- 問題 ID は [形式制限](problems/README.md#ディレクトリ) を提出・詳細取得・入力配置・判定データ読込で検証します。未登録なら sandbox 取得や DB 照会前に 404 を返します。
+- [提出コマンド](docs/API.md#v3-submission-api) は CR を除き、改行・空白・記号・Unicode を許可します。長さ違反、NUL、不正な UTF-8、未知のフィールドは拒否します。
 
 ## コンテナの終了処理
 
-sandbox lifecycleの実装責務は、`SandboxExecutor`がrequest単位の準備、実行、
-capture、停止、返却を編成し、`ContainerManager`がcontainerの作成、貸出、破棄、
-補充を行うように分離しています。実装ファイルの対応は
-[backendの主な構成](backend/README.md#主な構成)を参照してください。
+`SandboxExecutor` は正常終了・時間切れ・出力超過・準備失敗のいずれでも停止と削除に進みます。
+`ContainerManager` が作成・貸出・破棄・補充を担当します。
 
-次の場合は、コンテナの停止・削除処理へ進みます。
-
-- 正常終了
-- 実行timeout
-- 出力超過
-- 実行準備失敗
-
-runnerのgraceful shutdownでは、次の終了処理を行います。
-
-- 新しいsandbox取得を停止
-- 管理対象コンテナをkillして実行threadを解除
-- ThreadPoolExecutorの終了を待機
-- 管理対象コンテナを削除
-- Docker clientをclose
-
-sandboxには、次の管理情報を設定します。
-
-- 一意なcontainer名
-- sandboxを示すlabel
-- デプロイ環境を示すowner label
-- runner起動単位を示すinstance label
+終了時は新規取得を止め、管理中のコンテナを強制停止し、実行スレッドの終了を待ってからコンテナを削除し、Docker クライアントを閉じます。
+各コンテナには一意な名前と sandbox・環境（owner）・起動単位（instance）のラベルを付けます。
 
 runner起動時は、同じowner labelを持つ既存sandboxをpool作成前に削除します。
 一覧取得または削除に失敗した場合は、新しいpoolを作らずrunnerの起動に失敗します。
@@ -283,12 +172,9 @@ shutdown中はreadinessを503とします。実行中のcontainerも管理済み
 一度検知したpool劣化は自動でreadyへ戻さず、runnerの再起動と起動時回収・
 初期化の成功を必要とします。
 
-次の場合はコンテナが残存する可能性があります。
+### 回収に失敗する場合
 
-- ホスト停止またはkernel障害
-- Docker daemon停止・応答不能
-- Docker APIによるkillまたはremoveの失敗
-- runnerが異常終了した後、再起動が完了しない場合
+ホストやカーネルの障害、Docker の停止・応答不能、kill・remove の失敗、runner の再起動失敗でコンテナが残る場合があります。
 
 Composeのrunnerは`restart: always`で再起動し、起動時回収を実行します。
 ただし、Docker daemon側だけで強制するsandboxの有効期限はありません。
@@ -300,12 +186,8 @@ Docker clientのHTTP timeoutは15秒です。
 これはdaemon障害時の長時間blockを軽減しますが、
 すべてのDocker操作が必ず15秒以内に終了する保証ではありません。
 
-実行threadの増加は次の上限でも抑制します。
+実行スレッド数はワーカー数と実行枠で制限します。
 
-- ThreadPoolExecutorのworker数
-- sandbox実行slot数
-
-対応Python versionは[開発環境](./docs/DEVELOPMENT.md#1-前提環境)を参照してください。
 thread上のDocker実行、内部runner通信、
 実行ログ保存の完了は、event loopのexecutor完了通知だけに依存せず、
 上限付きの短い間隔でthread futureの状態を確認します。
@@ -313,26 +195,15 @@ requestのcancelや外側timeout後も、実際のworker終了までは実行slo
 
 ## 実行ログとDockerログ
 
-動的に生成するsandboxコンテナは、Docker logging driverを`none`に固定します。
-sandboxの待機PID 1はstdin、stdout、stderrを`/dev/null`へ接続します。
-利用者コマンドのstdoutとstderrはDocker execのstreamからだけ取得し、
-backendへ返す出力量の上限を適用します。
+sandbox の Docker ログは `none`、PID 1 の標準入出力と標準エラーは `/dev/null` です。
+提出の出力は Docker exec のストリームからだけ取得し、上限を適用します。
 
-この構成により、sandboxのPID 1を経由した出力をDocker container logへ
-保存しません。
+DB は次の **両方** を満たす実行ログだけを保持します。設定は正の整数に限り、不正値なら backend は起動しません。
 
-DBの実行ログは、次の両方を満たす範囲だけ保持します。
-
-- 作成から365日以内
-- 最新10,000件以内
-
-保持期間と最大件数は、次の環境変数で変更できます。
-
-- `EXECUTION_LOG_RETENTION_DAYS`
-- `EXECUTION_LOG_MAX_ROWS`
-
-どちらも1以上の整数が必要です。
-不正な値が設定されている場合、backendは起動しません。
+| 基準 | 既定 | 設定 |
+| --- | --- | --- |
+| 作成からの期間 | 365 日以内 | `EXECUTION_LOG_RETENTION_DAYS` |
+| 新しい順の件数 | 10,000 件以内 | `EXECUTION_LOG_MAX_ROWS` |
 
 実行ログは、投稿IDの発行、障害調査、security incidentと不正利用の調査だけに
 使用します。公開、利用者profiling、広告、分析、機械学習には使用しません。
@@ -413,31 +284,16 @@ DB volumeは専用filesystemまたはquotaで制限し、容量を監視して�
 
 ## rootless Dockerの強制
 
-Compose操作には`deploy/rootless-compose.sh`を使用します。
-このwrapperは接続先daemonの`SecurityOptions`を検査します。
+開発・本番とも [Compose ラッパー](deploy/rootless-compose.sh) で rootful 接続と TCP 接続を拒否します。
+runner も `SecurityOptions` に `name=rootless` がない場合は起動しません。
 
-次の接続先は拒否します。
-
-- rootful Docker daemon
-- TCPのDocker endpoint
-
-runnerも起動時にDocker daemonの`SecurityOptions`を検査します。
-`name=rootless`がなければ起動に失敗します。
 同時にcgroup v2とsystemd cgroup driverを必須とし、作成した各sandbox内で
 メモリ512 MiB、PID数50、CPU 0.5 coreの実値を検査します。
 いずれかの制限が反映されていないsandboxは直ちに破棄し、
 初期poolを満たせない場合はrunnerの起動に失敗します。
-開発環境と本番環境のどちらもrootless Dockerが必要です。
 
-Docker build contextから次を除外します。
-
-- `.env`
-- TLS証明書と秘密鍵
-- Git履歴
-- Python・Node.jsのcacheと生成物
-
-frontendのbuildへ渡す環境変数は、ブラウザへ公開される`VITE_*`だけです。
-`VITE_*`へ秘密情報を設定してはいけません。
+ビルド対象から `.env`、TLS 証明書と秘密鍵、Git 履歴、Python・Node.js のキャッシュと生成物を除外します。
+frontend に渡す `VITE_*` は公開情報に限ります。
 
 ## frontendのbrowser境界
 
@@ -647,13 +503,10 @@ DBは固定PostgreSQL baseからOpenSSL・gosuを是正してbuildする派生im
 Composeの`soj-db:local`はローカル生成物の名前であり、第三者registryからpullするtagではありません。
 更新・既存volume互換性の扱いは[PostgreSQL派生image](./docs/PRODUCTION.md#postgresql派生image)を参照してください。
 
-CIにはsecret・依存・image scan、SBOM生成と、mainの検査成功後の署名付きprovenance登録を
-構成しています。停止条件、権限境界、artifact検証と保証範囲は[CI文書](./docs/CI.md)を
-正本とします。本番promotionは[SSH自動更新](./docs/AUTODEPLOY.md)の設定後に有効になります。
-未修正依存のリスクを依頼者の承認で一時許容する場合があります。CI成功は脆弱性の解消を意味しません。
-対象と残存リスク・撤去作業は[SOJ-022](./docs/security/README.md#soj-022の一時許容と撤去条件)、
-期限・実装照合・失効時の停止条件は[CIのリスク受容](./docs/CI.md#未修正python脆弱性の一時的なリスク受容)を参照してください。
-mainのCI成功とarchiveの署名を検証し、同じimmutable imageを配備します。DBバックアップを省略する運用方針は上記の自動更新手順を参照してください。
+[CI](docs/CI.md) で秘密情報・依存・イメージを検査し、SBOM を生成します。
+main の検査に成功した配備物に署名し、[自動配備](docs/AUTODEPLOY.md) では署名を照合して同じイメージを使います。自動で DB をバックアップしません。
+CI 成功後も残存リスクがあります。[過去の例外](docs/security/README.md#soj-022の一時許容と撤去条件) は失効済みです。
+
 SSM接続用のAWSロールはGitHub OIDCで取得し、専用SSH鍵で本番ユーザーへ認証します。
 SSM経由のSSH内容はSession Managerのセッションログには記録されません。
 専用SSH鍵は本番ユーザーの操作権限を持つため、production Environmentとmainのreview保護が

@@ -9,38 +9,8 @@
 
 ## 記録の目次
 
-- [2026-12-11: CIのBuildKit、Go、nginx](#2026-12-11のbuildkitgonginx更新)
-- [2026-12-09 ランタイム更新](#2026-12-09のランタイム更新)
-- [2026-12-05 依存更新とCI復旧](#2026-12-05の依存更新とci復旧)
-- [2026-12-03 提出用Ubuntuの更新](#2026-12-03の提出用ubuntu更新)
-- [2026-12-02: Supply Chain CIの修正](#2026-12-02のsupply-chain-ci修正)
-- [2026-11-26: Expat更新](#2026-11-26のexpat更新)
-- [2026-11-25: zstd更新](#2026-11-25のzstd更新)
-- [2026-11-24: frontendのnginx更新](#2026-11-24のnginx更新)
-- [2026-11-22: Debian glibc更新](#2026-11-22のdebian-glibc更新)
-- [2026-11-21: libxml2更新](#2026-11-21のlibxml2更新)
-- [2026-11-19: nginx・OpenSSL更新](#2026-11-19のnginxopenssl更新)
-- [2026-11-18: FastAPI更新](#2026-11-18のfastapi更新)
-- [2026-11-14: PostgreSQL・Go・glibc更新](#2026-11-14のpostgresqlgoglibc更新)
-- [2026-11-12: Node更新](#2026-11-12のnode更新)
-- [2026-11-11: XSLT・Kerberos・Vite・minimatch更新](#2026-11-11のxsltkerberosviteminimatch更新)
-- [2026-11-09: Debian zlib更新](#2026-11-09のdebian-zlib更新)
-- [2026-11-08: 依存更新10件の統合](#2026-11-08の依存統合)
-- [2026-11-08: frontend・DB zlib更新](#2026-11-08のzlib更新)
-- [2026-11-06: APT・OpenTelemetry・Undici更新](#2026-11-06のaptotelundici更新)
-- [2026-11-04: minimatch更新](#2026-11-04のminimatch更新)
-- [2026-11-03: frontend Expat更新](#2026-11-03のfrontend-expat更新)
-- [2026-11-01: 依存統合](#2026-11-01の依存統合)
-- [2026-10-28: runtime修正更新](#2026-10-28のruntime修正更新)
-- [2026-10-25: Brotli・Zod・Undici更新](#2026-10-25のbrotlizodundici更新)
-- [2026-10-22: frontend curl/libcurl削除](#2026-10-22のfrontend-curllibcurl削除)
-- [2026-10-21: certifi信頼ストア更新](#2026-10-21のcertifi信頼ストア更新)
-- [2026-10-19: frontend nginx・X11/XPM更新](#2026-10-19のfrontend-nginxx11xpm更新)
-- [2026-10-11: Go標準library更新](#2026-10-11のgo標準library更新)
-- [2026-10-07: 統合候補とGitHub CI](#2026-10-07の統合候補とgithub-ci)
-- [2026-10-07: 統合前候補](#2026-10-07の統合前候補の検証結果)
-- [2026-09-30: frontend libexpat是正](#2026-09-30-frontend-libexpatの是正)
-- [2026-09-20: 再scan](#2026-09-20の再スキャン記録)
+[2026 年 12 月](#2026-12-11のbuildkitgonginx更新) · [11 月](#2026-11-26のexpat更新) · [10 月](#2026-10-28のruntime修正更新) · [9 月](#2026-09-30-frontend-libexpatの是正)
+
 - [失効した一時許容と撤去条件](#soj-022の一時許容と撤去条件)
 - [依存・imageの是正記録](#soj-022依存imageの是正記録)
 
@@ -91,6 +61,9 @@ ESLintが許容する範囲で [cross-spawnを7.1.0に更新](https://github.com
 ビルド復旧後の再スキャンで、frontend・DBに残ったBusyBox由来の3パッケージに `CVE-2026-140044` が検出された。両イメージで `busybox`、`busybox-binsh`、`ssl_client` を `1.37.0-r32` に固定し、実イメージで3パッケージの下限を検査する。
 
 この差分のローカル検証では、rootless Dockerでビルドした本番用5イメージとlock依存を、2026-12-02 06:27 UTC構築のGrype DBで照合した。各対象とも例外適用前のCI停止対象は0件だった。PostgreSQLの既存ボリュームで更新・切り戻し後の読み書きを確認した。
+
+<details>
+<summary>2026 年 11 月の更新</summary>
 
 ### 2026-11-26のExpat更新
 
@@ -397,6 +370,11 @@ Dependabot #197〜205を統合します。固定値はpyproject・packageと各l
 Pythonの基本検査、CA・runtime境界とCompose E2E、対象headの全CI・署名・本番確認を分けて照合します。
 検証結果と配備commitの証跡は統合PRへ記録します。問題data、API、sandbox/TLSの制限、scan停止条件は維持します。
 今回更新していないhost kernelとglibc、開発依存minimatch等の監視結果を、解決済みとは扱いません。
+
+</details>
+
+<details>
+<summary>2026 年 10 月の更新</summary>
 
 ### 2026-10-28のruntime修正更新
 
@@ -706,6 +684,11 @@ Oct6 mainのfrontend1/db0は過去の値です。GitHub artifact転送はHTTP403
 Windows通常file補助scanのOpenSSL13件も、元CIの13件と同一視・一括除外していません。
 以下の9月記録は過去の検証です。
 
+</details>
+
+<details>
+<summary>2026 年 9 月の更新</summary>
+
 ### 2026-09-30: frontend libexpatの是正
 
 `eb386f0`のclean worktreeに対応するbuild recordと、2026-09-29T16:57:28Zの
@@ -811,7 +794,12 @@ runnerの`execution_archive.py`は通常fileのtarを作成し、展開はsandbo
 
 検査reportと対象のimmutable IDはlocalの`.soj-deploy/batch-review/`に保存しています。
 
+</details>
+
 ## SOJ-022の一時許容と撤去条件
+
+<details>
+<summary>当時の承認と失効条件</summary>
 
 統合候補`e52b19b`では例外・リスク受容の適用は0です。
 旧リスク受容policyは2026-10-04、旧Python誤検出例外は2026-10-05に失効し、非適用の監査記録として残っています。
@@ -859,7 +847,12 @@ policy・専用処理の撤去は未実施です。以下は2026-09-20当時の�
 現在の更新・検証結果は[統合候補の確認](#2026-10-07の統合候補とgithub-ci)、
 再検査の手順は[CI文書](../CI.md#ローカルでの検証)を参照してください。
 
+</details>
+
 ## SOJ-022：依存・imageの是正記録
+
+<details>
+<summary>過去の依存・DB・Python・sandbox の是正と検査結果</summary>
 
 2026-09-05、依頼者の次の対策実装依頼に対し、CIを停止させるP1課題を優先しました。
 アプリ依存・nginxの是正は依頼者のreview承認後、`cb044c7`でcommit済みです。
@@ -1030,3 +1023,5 @@ imageはDocker inspectのSizeで630,300,114 bytes。ShellGeiDataの収録・更�
   archiveのOCI indexと全image IDの一致、recordのfile hashを確認した。
 - 独自sandbox・libuuidの是正はreview承認後に`34a9041`でcommit済みです。
   GitHub上のworkflow・署名と本番反映は未確認です。
+
+</details>

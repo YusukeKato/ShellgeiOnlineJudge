@@ -1,41 +1,19 @@
-# SHELLGEI ONLINE JUDGE: frontend
+# Frontend
 
-`frontend` directoryには、ReactとTypeScriptによるブラウザ向けUIがあります。
-本番用buildは、同じserviceに含まれるnginxから配信します。
-
-- [開発とテスト](#開発とテスト)
-- [主な構成](#主な構成) / [変更箇所の案内](#変更箇所の案内)
-- [画面と通信の契約](#画面と通信の契約)
-- [問題を指定する共有URL](#問題を指定する共有url)
-- [依存更新時の注意](#依存更新時の注意)
+React と TypeScript で画面を作り、nginx で静的ファイルの配信と API への転送を行います。
 
 ## 開発とテスト
 
-この文書で案内する開発経路は、Composeでの全体起動と、ホスト上でのfrontendの検査です。
-Node.js、Yarnの準備、静的検査、テスト、buildとCompose起動・変更の反映は、
-[開発環境の構築・テスト・起動](../docs/DEVELOPMENT.md)を参照してください。
-実ブラウザから本番imageの提出・表示・DB保存まで確認する手順は、
-[ComposeとブラウザのE2E](../backend/tests/integration/README.md#composeとブラウザのe2e)を参照してください。
+[ローカル検査](../docs/DEVELOPMENT.md#frontendをホストで検査する場合) · [全体起動](../docs/DEVELOPMENT.md#目的別の入口) · [ブラウザ検査](../backend/tests/integration/README.md#composeとブラウザのe2e)
 
-`package.json`の`yarn start`はViteの開発serverを起動します。
-Viteの開発serverとComposeのAPIを接続する手順は未検証です。
-現在の`vite.config.ts`にはAPI proxy設定がなく、`VITE_SOJ_URL`未設定時は開発server自身のoriginへAPI requestを送ります。
-Composeで起動した全体と、ホスト上の検査の手順を使用してください。
-
-build時の`VITE_*`はブラウザへ公開される値です。設定条件とsecurity上の制約は
-[SECURITY.md](../SECURITY.md#frontendのbrowser境界)を参照してください。
+`yarn start` は Vite 単体です。API プロキシはなく、`VITE_SOJ_URL` 未設定時は自分自身に送信します。
+API との連携確認には Compose を使います。[公開される設定値](../SECURITY.md#frontendのbrowser境界) に秘密情報を入れないでください。
 
 ## 主な構成
 
-- `src/api/`: public APIの型、受信JSON検証、HTTP client
-- `src/`: React application
-- `src/language.tsx`: 日英の表示切替と端末内の設定保存
-- `src/css/design.css`: 共通スタイルとレスポンシブレイアウト
+`index.html` から `src/` のアプリを読み込みます。静的ファイルは `public/`、配信設定は `nginx/`、ビルド設定は `vite.config.ts` と `Dockerfile` にあります。
+
 - `src/images/BlueTreeIcon.jpg`: ヘッダーアイコン（[提供元](https://github.com/YusukeKato/YusukeKatoBlog/blob/main/static/images/BlueTreeIcon.jpg)から取得し、サイト内で配信）
-- `public/`: 静的ファイル
-- `index.html`、`vite.config.ts`: Viteのentry pointとbuild/test設定
-- `nginx/`: 静的ファイルの配信とAPI proxyの設定
-- `Dockerfile`: Node.js 22で型検査・Vite buildを行い、nginxで配信するmulti-stage build
 
 ## 変更箇所の案内
 
@@ -67,17 +45,11 @@ PCでは問題選択・問題文と入力・結果を2列、1,024px未満では1
 
 ### 外部client向けの提出・問題取得例
 
-コマンド入力下に「ターミナルから実行する（curl）」と「Pythonスクリプトから実行する」を表示します。
-どちらも現在の入力と選択中の問題を反映し、空欄ではサンプルを使います。
-curlはJSONの引用符・改行を自動でescapeし、引用したheredocから送信します。
-Python 3は追加依存なしの`urllib.request`で提出し、`json.load`で応答を読み、
-判定と`repr`形式の標準出力・標準エラーを表示します。全文を`submit.py`へ保存して実行できます。
-両方の案内に、問題一覧と選択中の問題詳細をGETするコピー可能な例も表示します。
-Pythonの取得例は`problems.py`として単独実行でき、取得した一覧・詳細を表示します。
-`input`（`input.txt`の内容）、`expected_output`、`answer`の読み方を案内し、
-取得例からは提出や回答例の実行を行いません。fieldとendpointの正本は[API仕様](../docs/API.md#problem-api)です。
-送信先は画面のAPIと同じ`VITE_SOJ_URL`（未設定なら現在のorigin）です。
-コピーボタンは表示中の全文をコピーし、Clipboard APIが利用できない場合はコードを選択して手動コピーを案内します。
+入力欄の下に curl と Python 3 の例を表示します。接続先は `VITE_SOJ_URL`（既定は現在のオリジン）です。
+
+- **提出**　選択中の問題と入力（空ならサンプル）を使います。curl は JSON をエスケープして引用付きヒアドキュメントで送り、Python は標準ライブラリで応答を読み、判定と出力を表示します。
+- **[問題の取得](../docs/API.md#problem-api)**　一覧と詳細を GET し、`input`・`expected_output`・`answer` を確認します。提出や回答例の実行はありません。
+- **コピー**　全文をコピーします。Clipboard API が使えない場合はコードを選択し、手動コピーを案内します。
 
 ### 外部リンク
 
@@ -86,21 +58,11 @@ Pythonの取得例は`problems.py`として単独実行でき、取得した一�
 
 ### API受信と判定表示
 
-提出には`POST /api/v3/submissions`を使用します。API clientはresponseを`unknown`として
-受け取り、verdict、execution、artifact MIME等を実行時に検証してから画面表示用の値へ
-変換します。public API contractの正本は[API仕様](../docs/API.md)です。
+[API](../docs/API.md) の応答を `unknown` として受け、判定・実行状態・画像の種類を検証します。
+問題取得の `timeoutMs` はヘッダー待ちから JSON 解析までが対象です。呼び出し側の中断と区別し、終了時はタイマーとリスナーを解除します。
 
-問題一覧・詳細の取得も、API clientのtimeoutMs指定時はheader待ちからJSON解析までを期限対象にします。
-指定しない場合の既存動作は維持し、呼出側signalによる中断とtimeoutを別のエラーとして扱います。
-成功・失敗・中断のいずれでもtimerと中断listenerを回収します。
-
-判定欄は`verdict`に従って正解・不正解・実行失敗・判定エラーを区別します。
-正解・不正解のラベルは選択言語に従い、実行失敗・判定エラーのラベルと詳細は固定英文です。
-実行失敗では、安全な`reason` enumに応じてtimeout、出力上限、非0終了code、
-stderr規則違反を固定文言で説明し、それ以外やreason未指定時は一般的な実行失敗を表示します。
-判定エラーにも固定文言を使用し、reasonの生値や内部例外を表示へ組み込みません。
-`execution.status`や終了codeからfrontend独自の再判定は行いません。
-具体的な表示mappingは[`judge_result.tsx`](./src/functions/judge_result.tsx)を参照してください。
+[判定表示](src/functions/judge_result.tsx) は `verdict` に従います。正誤は選択言語、実行失敗と判定エラーは固定英文です。
+終了コードから再判定せず、未知の理由には汎用メッセージを使います。内部例外は表示しません。
 
 ### 提出状態と通信の中断
 
