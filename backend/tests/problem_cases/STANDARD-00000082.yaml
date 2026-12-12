@@ -1,0 +1,14 @@
+cases:
+- alternative: |-
+    while IFS= read -r id; do
+      printf '%s' "$id" | basenc --base16 -d | base64 -w0 | tr -- '+/' '-_' | tr -d '='
+      printf '\n'
+    done < input.txt
+  mistake: while IFS= read -r id; do printf %s "$id" | basenc --base16 -d | base64 -w0; echo; done < input.txt
+  setup: |-
+    printf %s '000A
+    FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+    ' > input.txt
+  expected: |
+    AAo
+    _________________________________________________________________________________w

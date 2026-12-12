@@ -1,0 +1,7 @@
+cases:
+- alternative: read -r mask < input.txt && printf 'memo.txt %03o\narchive %03o\n' "$((0666 & ~8#$mask))" "$((0777 & ~8#$mask))"
+  mistake: read -r mask < input.txt && printf 'memo.txt %03o\narchive %03o\n' "$((0666 - 8#$mask))" "$((0777 - 8#$mask))"
+  setup: echo 777 > input.txt
+  expected: |
+    memo.txt 000
+    archive 000

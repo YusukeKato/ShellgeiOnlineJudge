@@ -1,27 +1,19 @@
 """通常62・63の参照解・自然な別解と、順序や表記を誤る解答を実sandboxで区別する。"""
 
 import asyncio
-import os
-import uuid
-from pathlib import Path
 
 import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
-from soj_shared.problem_repository import build_problem_repository
 
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="実sandbox実行にはSOJ_RUN_DOCKER_TESTS=1の明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 CASES = [
     (
         62,
@@ -57,23 +49,14 @@ def test_ordering_solutions_and_common_mistakes_in_real_sandboxes(
     number: int, alternative: str, mistakes: tuple[str, ...]
 ) -> None:
     # 各問の参照解・別解を受理し、順序や元の表記を取り違えた4誤答を拒否する。
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     problem_id = f"STANDARD-{number:08}"
     reference = repository.require(problem_id).definition.reference_solution
     cases = [(reference, True), (alternative, True)]
     cases.extend((mistake, False) for mistake in mistakes)
     # 並行テストのsandboxを回収しないよう、この問題の実行だけにownerを割り当てる。
-    manager = ContainerManager(
-        pool_size=1, owner_id=f"soj-ordering-{number}-{uuid.uuid4().hex}"
-    )
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for command, accepted in cases:
             execution = asyncio.run(client.run_with_timeout(command, problem_id))
             context = (problem_id, command, execution)
@@ -82,8 +65,3 @@ def test_ordering_solutions_and_common_mistakes_in_real_sandboxes(
             assert execution.stderr == "", context
             expected = JudgeVerdict.ACCEPTED if accepted else JudgeVerdict.WRONG_ANSWER
             assert judge.judge(execution, problem_id).verdict is expected, context
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

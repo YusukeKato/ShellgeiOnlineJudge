@@ -116,13 +116,19 @@ SOJ_RUN_DOCKER_TESTS=1 SOJ_RUN_FULL_REGRESSION=1 \
 legacy `yaml_data/`とのsemantic一致と意図した改訂の範囲は、
 [問題データ仕様](../../../problems/README.md)に従いnon-Docker testで別途検証します。
 
+<a id="solution-cases"></a>
+
 ### 個別の参照解・別解・誤答
 
 以下の個別testは基本Dockerテストでも実行します。`SOJ_RUN_FULL_REGRESSION`は不要です。
 全登録問題の参照解答をまとめて確認する上記の回帰と、個別の誤答・境界条件の検査を区別してください。
 
-新問のテストは `test_problem_*_solutions.py` に置くと CI が自動収集します。
-[正規表現](test_regex_solutions.py) や [集合差](test_reservation_problem.py) の例を参考に、回答例・別解と区別したい誤答を選びます。
+テキスト問題は [例](../problem_cases/PRACTICE-uniq-03.yaml) に沿って `backend/tests/problem_cases/<ID>.yaml` に
+`cases` を追加します。各項目は別解 `alternative`、公開入力で正常終了する誤答 `mistake`、
+境界入力を用意する `setup`、独立に求めた生の想定出力 `expected` の4文字列です。末尾の改行も区別します。
+[共通テスト](test_problem_catalog_solutions.py) が公開入力で回答例・別解・誤答、境界入力で回答例と別解を検査します。
+専用の検査が必要なら [chmod](test_problem_chmod_solutions.py) のように `test_problem_<題材>_solutions.py` を作ります。
+どちらも CI の収集対象です。読込済みの不変カタログだけを再利用し、実行環境は共有しません。
 
 ## CA信頼ストアの回帰
 

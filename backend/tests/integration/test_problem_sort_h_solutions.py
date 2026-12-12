@@ -1,28 +1,18 @@
 """単位付きサイズの比較、別解、誤答と境界条件をrootless sandboxで検査する。"""
 
 import asyncio
-import os
-from pathlib import Path
 import shlex
-import uuid
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 PROBLEM_ID = "PRACTICE-sort-04"
 
 
@@ -44,9 +34,7 @@ def _expected(fixture: str) -> str:
 
 def test_sort_h_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
     """単位・桁数を解釈したキー比較を受理し、辞書順・数値だけ・名前順・逆順を区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     reference = record.definition.reference_solution
     alternative = (
@@ -54,10 +42,6 @@ def test_sort_h_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
         'm=(u=="K"?1024:u=="M"?1048576:u=="G"?1073741824:1);'
         'printf "%.0f %s\\n",(s+0)*m,$0}\' input.txt '
         "| sort -n -k1,1 | cut -d' ' -f2-"
-    )
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-sort-h-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
     )
     judge = ShellgeiJudge(repository)
 
@@ -100,8 +84,7 @@ def test_sort_h_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
         if accepted:
             assert execution.stdout == expected, context
 
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for label, solution in (
             ("reference", reference),
             ("converted_bytes", alternative),
@@ -125,8 +108,3 @@ def test_sort_h_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
         for label, fixture in boundaries:
             for index, solution in enumerate((reference, alternative)):
                 evaluate(f"{label}-{index}", solution, _expected(fixture), fixture)
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

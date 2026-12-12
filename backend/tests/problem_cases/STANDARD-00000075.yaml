@@ -1,0 +1,9 @@
+cases:
+- alternative: awk -F- '{for (p=$1; p<=$2; p++) print p}' input.txt
+  mistake: tr '-' ' ' < input.txt | xargs -n 2 seq | sort -nu
+  setup: printf '5-5\n4-6\n' > input.txt
+  expected: |
+    5
+    4
+    5
+    6

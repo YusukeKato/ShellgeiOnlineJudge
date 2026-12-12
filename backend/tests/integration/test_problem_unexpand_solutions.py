@@ -1,33 +1,23 @@
 """unexpandの回答例・別解を実sandboxで検証する。"""
 
 import asyncio
-import os
 import shlex
-import uuid
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionResult, ExecutionStatus
-from soj_shared.problem_repository import build_problem_repository
-from tests.test_unexpand_problem import PROBLEMS, PROBLEM_ID, visible_indents
+from tests.test_unexpand_problem import PROBLEM_ID, visible_indents
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="rootless Docker検査の明示指定が必要",
-    ),
-]
+pytestmark = SOLUTION_MARKS
 
 
 def test_unexpand_solutions() -> None:
     """公開入力と8境界で本文・端数の保持を調べ、幅や変換範囲を誤る4解を実judgeで区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     reference = repository.require(PROBLEM_ID).definition.reference_solution
     alternative = (
         "awk '{match($0,/^ */); n=4*int(RLENGTH/4); "
@@ -50,10 +40,6 @@ def test_unexpand_solutions() -> None:
         "      \n",
         "    literal ^I\n",
     )
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-unexpand-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
 
     def run(command: str) -> ExecutionResult:
@@ -64,8 +50,7 @@ def test_unexpand_solutions() -> None:
         assert not execution.truncated and not execution.timed_out, execution
         return execution
 
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for solution in (reference, alternative):
             execution = run(solution)
             assert execution.stdout == repository.require(PROBLEM_ID).expected_output
@@ -80,8 +65,3 @@ def test_unexpand_solutions() -> None:
                 judge.judge(run(mistake), PROBLEM_ID).verdict
                 is JudgeVerdict.WRONG_ANSWER
             )
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

@@ -1,0 +1,5 @@
+cases:
+- alternative: awk 'FILENAME==ARGV[1]{seen[$0]=1;next} $0 in seen' second.txt input.txt | sort -u
+  mistake: comm -12 <(sort input.txt) <(sort second.txt)
+  setup: ': > second.txt'
+  expected: ''

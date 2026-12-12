@@ -1,36 +1,24 @@
 """realpathの字句的正規化、別解・誤答・境界をrootless sandboxで検査する。"""
 
 import asyncio
-import os
 import posixpath
 import shlex
-import uuid
-from pathlib import Path
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 PROBLEM_ID = "PRACTICE-realpath-01"
 
 
 def test_realpath_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
     """パス全体の正規化と、順序・重複・スペース・実体を調べない挙動を確認する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     reference = record.definition.reference_solution
     alternative = 'awk -F/ \'{n=0;for(i=1;i<=NF;i++){if($i==""||$i==".")continue;if($i==".."){if(n)n--}else a[++n]=$i}printf "/";for(i=1;i<=n;i++)printf "%s%s",a[i],i<n?"/":"\\n";if(!n)print ""}\' input.txt'
@@ -57,13 +45,8 @@ def test_realpath_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
             JudgeVerdict.EXECUTION_FAILURE,
         ),
     ]
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-realpath-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for label, command, verdict in cases:
             execution = asyncio.run(client.run_with_timeout(command, PROBLEM_ID))
             context = (label, command, execution)
@@ -106,8 +89,3 @@ def test_realpath_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
             assert execution.status is ExecutionStatus.COMPLETED, execution
             assert execution.exit_code == 0 and execution.stderr == "", execution
             assert execution.stdout == expected, execution
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

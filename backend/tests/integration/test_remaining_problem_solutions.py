@@ -1,28 +1,21 @@
 """残りの改訂問題で自然な別解と典型的な誤解を実sandboxの判定へ通す。"""
 
 import asyncio
-import os
 from io import BytesIO
-from pathlib import Path
 
 import pytest
 from PIL import Image
 
 from tests.integration.image_samples import write_image_command
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="explicit isolated-host opt-in is required",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 # 正常終了する別解（True）と、今回の入力で区別する誤答（False）。
 CASES: dict[str, list[tuple[str, bool]]] = {
     "STANDARD-00000021": [
@@ -163,16 +156,9 @@ CASES: dict[str, list[tuple[str, bool]]] = {
 @pytest.mark.parametrize("problem_id", CASES)
 def test_remaining_solutions_and_mistakes(problem_id: str) -> None:
     # 改訂の核に対応する別解・誤答が実際の隔離実行とtyped judgeで区別されることを確認する。
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
-    manager = ContainerManager(pool_size=1)
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
+    repository = solution_repository()
     judge = ShellgeiJudge(repository)
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for command, accepted in [
             (repository.require(problem_id).definition.reference_solution, True),
             *CASES[problem_id],
@@ -186,17 +172,12 @@ def test_remaining_solutions_and_mistakes(problem_id: str) -> None:
             assert judge.judge(execution, problem_id).verdict is (
                 JudgeVerdict.ACCEPTED if accepted else JudgeVerdict.WRONG_ANSWER
             ), (command, execution)
-    finally:
-        manager.shutdown_pool()
-        client.close()
 
 
 @pytest.mark.parametrize("number", range(1, 6))
 def test_image_judgment_with_known_jpegs(number: int) -> None:
     # 5問すべてで元のJPEGの受理と異なる色・寸法のJPEGの拒否を実runnerで検査する。
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     pid = f"IMAGE-{number:08d}"
     expected = repository.require(pid).answer_image
     variants = [(write_image_command(expected, "jpg"), True)]
@@ -204,12 +185,7 @@ def test_image_judgment_with_known_jpegs(number: int) -> None:
         buffer = BytesIO()
         Image.new("RGB", size, "green").save(buffer, "JPEG")
         variants.append((write_image_command(buffer.getvalue(), "jpg"), False))
-    manager = ContainerManager(pool_size=1)
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for command, accepted in variants:
             execution = asyncio.run(client.run_with_timeout(command, pid))
             assert (
@@ -220,9 +196,6 @@ def test_image_judgment_with_known_jpegs(number: int) -> None:
             assert ShellgeiJudge(repository).judge(execution, pid).verdict is (
                 JudgeVerdict.ACCEPTED if accepted else JudgeVerdict.WRONG_IMAGE
             ), (pid, command)
-    finally:
-        manager.shutdown_pool()
-        client.close()
 
 
 @pytest.mark.parametrize(
@@ -246,9 +219,7 @@ def test_generalized_reference_boundaries(
     # 参照解答が公開fixtureの個数や固定位置に依存せず、検証用の境界値でも正しく動くことを確認する。
     import shlex
 
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     pid = f"STANDARD-{number:08d}"
     command = (
         "printf '%s' "
@@ -256,16 +227,8 @@ def test_generalized_reference_boundaries(
         + " > input.txt; "
         + repository.require(pid).definition.reference_solution
     )
-    manager = ContainerManager(pool_size=1)
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         execution = asyncio.run(client.run_with_timeout(command, pid))
         assert execution.status is ExecutionStatus.COMPLETED, execution
         assert execution.exit_code == 0 and not execution.stderr, execution
         assert execution.stdout == expected
-    finally:
-        manager.shutdown_pool()
-        client.close()

@@ -1,0 +1,10 @@
+cases:
+- alternative: grep -oE '"[^"]*"|[a-z]+' input.txt | tr -d '"' | sed 's/.*/[&]/'
+  mistake: tr ' ' '\n' < input.txt
+  setup: |-
+    printf %s '"" " " ""
+    ' > input.txt
+  expected: |
+    []
+    [ ]
+    []

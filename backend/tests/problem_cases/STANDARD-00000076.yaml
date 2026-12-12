@@ -1,0 +1,5 @@
+cases:
+- alternative: awk 'FILENAME==ARGV[1] {b[++n]=$0; next} {print; print b[n--]}' backs.txt input.txt
+  mistake: paste -d '\n' input.txt backs.txt
+  setup: ': > input.txt && : > backs.txt'
+  expected: ''

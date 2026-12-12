@@ -1,0 +1,6 @@
+cases:
+- alternative: expand -t 8 input.txt | awk '{if (length > w) w=length} END {print w+0}'
+  mistake: awk 'length > w {w=length} END {print w+0}' input.txt
+  setup: ': > input.txt'
+  expected: |
+    0

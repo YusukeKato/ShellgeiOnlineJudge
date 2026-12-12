@@ -1,26 +1,19 @@
 """改訂した通常問題の参照解答・別解・誤解例を、本番と同じ隔離設定のsandboxで確認する。"""
 
 import asyncio
-import os
-from pathlib import Path
 
 import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
-from soj_shared.problem_repository import build_problem_repository
 
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="explicit isolated-host opt-in is required",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 # Trueは自然な別解、Falseは正常終了するが仕様を満たさない典型的な誤答。
 CASES: dict[int, list[tuple[str, bool]]] = {
     3: [("printf '%s\\n' {1..10}", True), ("seq 0 9", False)],
@@ -194,21 +187,14 @@ CASES: dict[int, list[tuple[str, bool]]] = {
 @pytest.mark.parametrize("number", CASES)
 def test_revised_problem_solutions_and_mistakes(number: int) -> None:
     # 各問題の参照解答と別解が正解、誤解例が不正解となり、すべて正常終了することを確認する。
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     problem_id = f"STANDARD-{number:08d}"
     cases = [
         (repository.require(problem_id).definition.reference_solution, True),
         *CASES[number],
     ]
-    manager = ContainerManager(pool_size=1)
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for command, accepted in cases:
             execution = asyncio.run(client.run_with_timeout(command, problem_id))
             assert execution.status is ExecutionStatus.COMPLETED, (command, execution)
@@ -219,6 +205,3 @@ def test_revised_problem_solutions_and_mistakes(number: int) -> None:
                 command,
                 execution,
             )
-    finally:
-        manager.shutdown_pool()
-        client.close()

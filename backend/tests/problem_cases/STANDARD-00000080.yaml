@@ -1,0 +1,19 @@
+cases:
+- alternative: |-
+    awk '
+      NR == 1 { w = $1; next }
+      { gsub(/ /, ""); s = s $0 }
+      END {
+        gsub(/0/, ".", s)
+        gsub(/1/, "#", s)
+        for (i = 1; i <= length(s); i += w)
+          print substr(s, i, w)
+      }
+    ' input.txt
+  mistake: tail -n +2 input.txt | tr -d ' ' | tr 01 '.#'
+  setup: |-
+    printf %s '1
+    10' > input.txt
+  expected: |
+    #
+    .

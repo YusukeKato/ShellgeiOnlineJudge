@@ -1,0 +1,10 @@
+cases:
+- alternative: 'awk ''{n=split("/book/ja/guide",b,"/"); m=split($0,a,"/"); if($0=="/")m=1; i=2; while(i<=n && i<=m && a[i]==b[i])i++; s=""; for(j=i;j<=n;j++)s=s "../"; for(j=i;j<=m;j++)s=s a[j] "/"; sub(/\/$/,"",s); print s=="" ? "." : s}'' input.txt'
+  mistake: while IFS= read -r p; do basename -- "$p"; done < input.txt
+  setup: |-
+    printf %s '/
+    /book/ja/guide
+    ' > input.txt
+  expected: |
+    ../../..
+    .

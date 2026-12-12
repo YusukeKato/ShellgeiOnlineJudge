@@ -1,0 +1,10 @@
+cases:
+- alternative: |-
+    while IFS= read -r label; do
+      printf '%s\0\0\0\0' "$label" | head -c 4 | basenc --base16
+    done < input.txt
+  mistake: while IFS= read -r label; do printf '%-4.4s' "$label" | basenc --base16; done < input.txt
+  setup: "printf %s '\n A \n' > input.txt"
+  expected: |
+    00000000
+    20412000

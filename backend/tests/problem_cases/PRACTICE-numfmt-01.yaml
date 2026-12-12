@@ -1,0 +1,5 @@
+cases:
+- alternative: awk '/Ki$/ {print ($0+0)*1024; next} /K$/ {print ($0+0)*1000; next} {print $0+0}' input.txt
+  mistake: awk '/Ki?$/ {print ($0+0)*1024; next} {print $0+0}' input.txt
+  setup: ': > input.txt'
+  expected: ''

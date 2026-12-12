@@ -1,0 +1,15 @@
+cases:
+- alternative: |-
+    awk '{s=""; for(i=1;i<=length($0);i++){
+                    c=substr($0,i,1)
+                    if(c=="#") s=substr(s,1,length(s)-1); else s=s c
+                } print s}' input.txt
+  mistake: tr -d '#' < input.txt
+  setup: 'printf ''###\n\nA #B\nz##x\nA\nA\n'' > input.txt'
+  expected: |2
+
+
+    AB
+    x
+    A
+    A

@@ -1,0 +1,12 @@
+cases:
+- alternative: awk 'FILENAME == ARGV[1] {wanted[$0] = 1; next} $0 in wanted' picks.txt input.txt
+  mistake: grep -Ff picks.txt input.txt || [ "$?" -eq 1 ]
+  setup: |-
+    printf %s '001
+    1
+    001
+    ' > input.txt && printf %s '001
+    ' > picks.txt
+  expected: |
+    001
+    001

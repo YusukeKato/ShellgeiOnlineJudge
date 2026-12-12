@@ -1,28 +1,20 @@
 """承認済みの転置・byte抽出を実sandboxと現行judgeで検査する。"""
 
 import asyncio
-import os
-from pathlib import Path
 import shlex
-import uuid
 
 import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 
 ALTERNATIVES = {
     "PRACTICE-rs-01": "awk '{for(c=1;c<=NF;c++)a[c,NR]=$c;cols=NF} "
@@ -105,14 +97,8 @@ def _independent_expected(problem_id: str, fixture: str) -> str:
 @pytest.mark.parametrize("problem_id", tuple(ALTERNATIVES))
 def test_rs_and_length_prefix_solutions_in_real_sandboxes(problem_id: str) -> None:
     """公開入力の2正解・誤答と境界fixtureを検査し、rsのtab区切り非対応も区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(problem_id)
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-rs-byte-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
     solutions = (record.definition.reference_solution, ALTERNATIVES[problem_id])
 
@@ -155,8 +141,7 @@ def test_rs_and_length_prefix_solutions_in_real_sandboxes(problem_id: str) -> No
         if accepted:
             assert execution.stdout == expected, context
 
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for index, solution in enumerate(solutions):
             evaluate(f"public-{index}", None, solution, record.expected_output)
         for label, command in MISTAKES[problem_id]:
@@ -170,8 +155,3 @@ def test_rs_and_length_prefix_solutions_in_real_sandboxes(problem_id: str) -> No
             expected = _independent_expected(problem_id, fixture)
             evaluate("tab-outside-rs-scope", fixture, solutions[0], expected, False)
             evaluate("awk-tab-separator", fixture, solutions[1], expected)
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

@@ -50,7 +50,7 @@ PRACTICEのタイトルは日英とも「コマンド名 半角スペース 番�
 1. 最新 main と作成中の変更を照合し、[通常問題の ID](../problems/README.md#通常問題のid) は実装時に確定します。手計算などで想定出力を独立に確認します。
 2. [追加・改訂手順](../problems/README.md#問題の追加・改訂) に従い、YAML・JPEG・manifest・テストを一緒に更新します。設計メモを YAML に入れず、旧データからの一括再生成も避けます。
 3. [基本検査](DEVELOPMENT.md#変更内容に応じた検査) と変更対象のテストを実施します。移行時の検査を削除したり件数だけ変えたりせず、意図した差を示します。
-4. 回答例・別解・誤答は **明示して確認した rootless Docker の sandbox 内だけ** で検査します。個別テストは `backend/tests/integration/test_problem_<題材>_solutions.py` に置きます。
+4. 回答例・別解・誤答は **明示して確認した rootless Docker の sandbox 内だけ** で検査します。[ID 別の検証ケース](../backend/tests/integration/README.md#solution-cases) を追加します。
 5. [共通の画面検査](../backend/tests/integration/README.md#問題追加時の画面検査) で日英・狭い画面・空白・画像を確認します。問題ごとの処理や保存ステップは不要です。
 6. 問題データと個別テストだけなら、全体回帰は [CI](CI.md#問題追加の検査範囲) に任せます。実行や表示の共通処理も変えた場合は関連する統合検査を追加します。未検証の範囲は明記してください。
 

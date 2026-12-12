@@ -1,26 +1,17 @@
 """各メモの最初の見出しの解法、誤答とfile境界をrootless sandboxで検査する。"""
 
 import asyncio
-import os
-from pathlib import Path
 import shlex
-import uuid
-import pytest
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 PROBLEM_ID = "STANDARD-00000072"
 ALTERNATIVE = 'while IFS= read -r f || [ -n "$f" ]; do awk \'/^# / {print FILENAME ":" $0; exit}\' "$f"; done < input.txt'
 CASES = [
@@ -36,21 +27,13 @@ CASES = [
 
 def test_first_heading_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
     """公開2解法・7誤答と7境界を検査し、fileごとの打切り・行頭条件・順序・重複を区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     reference = record.definition.reference_solution
     contents = {
         fixture.path: fixture.content
         for fixture in record.definition.execution.fixtures
     }
-    manager = ContainerManager(
-        pool_size=1, owner_id=f"soj-first-heading-{uuid.uuid4().hex}"
-    )
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
 
     def evaluate(
@@ -92,8 +75,7 @@ def test_first_heading_solutions_mistakes_and_boundaries_in_real_sandboxes() -> 
         if accepted:
             assert execution.stdout == expected, context
 
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for index, solution in enumerate((reference, ALTERNATIVE)):
             evaluate(f"public-{index}", solution, record.expected_output)
         mistakes = [
@@ -120,8 +102,3 @@ def test_first_heading_solutions_mistakes_and_boundaries_in_real_sandboxes() -> 
             )
             for index, solution in enumerate((reference, ALTERNATIVE)):
                 evaluate(f"{label}-{index}", solution, expected, fixture)
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

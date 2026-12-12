@@ -2,28 +2,20 @@
 
 import asyncio
 import math
-import os
-from pathlib import Path
 import shlex
-import uuid
 
 import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 ALTERNATIVES = {
     "join": "awk 'FILENAME==ARGV[1]{name[$1]=$2;next}{print $1,($1 in name?name[$1]:\"UNKNOWN\"),$2}' catalog.txt input.txt | sort -k1,1 -k3,3n",
     "factor": 'awk \'NF {n=$1+0;printf "%d:",n;for(p=2;p<=n/p;p++)while(n%p==0){printf " %d",p;n/=p}if(n>1)printf " %d",n;print ""}\' input.txt',
@@ -88,19 +80,11 @@ def expected_output(command: str, fixtures: dict[str, str]) -> str:
 def test_solutions_mistakes_and_boundaries(command: str) -> None:
     """各問で公開2解法・5誤答・8境界の2解法を確認し、順序・欠損・重複等を区別する。"""
     problem_id = f"PRACTICE-{command}-01"
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(problem_id)
     reference = record.definition.reference_solution
     public = {f.path: f.content for f in record.definition.execution.fixtures}
     assert expected_output(command, public) == record.expected_output
-    manager = ContainerManager(
-        pool_size=1, owner_id=f"soj-{command}-{uuid.uuid4().hex}"
-    )
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
 
     def evaluate(
@@ -174,8 +158,7 @@ def test_solutions_mistakes_and_boundaries(command: str) -> None:
             ),
         ]
         cases = [(name, {"input.txt": content}) for name, content in FACTOR_CASES]
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for i, solution in enumerate((reference, ALTERNATIVES[command])):
             evaluate(f"public-{i}", solution)
         for label, solution in mistakes:
@@ -183,8 +166,3 @@ def test_solutions_mistakes_and_boundaries(command: str) -> None:
         for label, fixtures in cases:
             for i, solution in enumerate((reference, ALTERNATIVES[command])):
                 evaluate(f"{label}-{i}", solution, fixtures)
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

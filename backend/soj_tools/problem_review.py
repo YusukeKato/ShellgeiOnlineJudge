@@ -15,6 +15,7 @@ FULL_REVIEW_SHARDS = 3
 SHARD = re.compile(r"([0-9]+)/([1-9][0-9]*)")
 # bundleや静的配信へ入り得るため、Markdownでも画面へ影響する可能性がある場所。
 FRONTEND_ASSET_DIRS = ("frontend/src/", "frontend/public/")
+CASE_FILE = re.compile(r"backend/tests/problem_cases/([A-Z]+-[A-Za-z0-9-]+)\.yaml")
 PROBLEM_FILE = re.compile(r"problems/(?:v3|image)/([A-Z]+-[A-Za-z0-9-]+)\.(?:yaml|jpg)")
 
 
@@ -70,7 +71,7 @@ def selection_for_paths(paths: list[str], available: list[str]) -> str:
     """問題data・個別test・文書のみなら変更IDを返し、削除や共通code変更は全件へ戻す。"""
     changed = set()
     for path in paths:
-        match = PROBLEM_FILE.fullmatch(path)
+        match = PROBLEM_FILE.fullmatch(path) or CASE_FILE.fullmatch(path)
         if match:
             if match[1] not in available:
                 return "all"

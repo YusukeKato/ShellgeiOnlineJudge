@@ -1,0 +1,5 @@
+cases:
+- alternative: awk 'length($0) || !empty {print} {empty = (length($0) == 0)}' input.txt
+  mistake: uniq input.txt
+  setup: printf '\n\nA\n \n\n\nB\n\n\n' > input.txt
+  expected: "\nA\n \n\nB\n\n"

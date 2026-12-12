@@ -1,28 +1,18 @@
 """teeの表示と保存、別解、誤答と境界条件をrootless sandboxで検査する。"""
 
 import asyncio
-import os
-from pathlib import Path
 import shlex
-import uuid
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 PROBLEM_ID = "PRACTICE-tee-01"
 
 
@@ -35,18 +25,12 @@ def _expected(fixture: str) -> str:
 
 def test_tee_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
     """表示と保存を両立し、空行・字下げ#・重複・抽出後の件数とrequest分離を区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     reference = record.definition.reference_solution
     alternative = (
         "sed '/^#/d' input.txt > preview.txt; cat preview.txt; "
         "printf 'LINES %s\\n' \"$(wc -l < preview.txt)\""
-    )
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-tee-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
     )
     judge = ShellgeiJudge(repository)
 
@@ -89,8 +73,7 @@ def test_tee_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
         if accepted:
             assert execution.stdout == expected, context
 
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for label, solution in (
             ("reference", reference),
             ("redirect_alternative", alternative),
@@ -136,8 +119,3 @@ def test_tee_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
             "isolated\n",
             fixture="",
         )
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

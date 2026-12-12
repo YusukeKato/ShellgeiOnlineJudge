@@ -1,35 +1,23 @@
 """printf %bの復元、自然な別解、誤答と境界条件をrootless sandboxで検証する。"""
 
 import asyncio
-import os
 import shlex
-import uuid
-from pathlib import Path
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 PROBLEM_ID = "PRACTICE-printf-01"
 
 
 def test_printf_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
     """1回の復元と書式・データの分離を受理し、未復元・再解釈・タブ破壊を区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     reference = record.definition.reference_solution
     alternative = """echo -ne "$(cat input.txt)" """
@@ -50,13 +38,8 @@ def test_printf_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
             JudgeVerdict.WRONG_ANSWER,
         ),
     ]
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-printf-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for label, command, verdict in cases:
             execution = asyncio.run(client.run_with_timeout(command, PROBLEM_ID))
             context = (label, command, execution)
@@ -94,8 +77,3 @@ def test_printf_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
         assert execution.status is ExecutionStatus.COMPLETED
         assert execution.exit_code == 0 and execution.stderr == ""
         assert execution.stdout != "-n"
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

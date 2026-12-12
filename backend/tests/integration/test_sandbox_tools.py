@@ -1,24 +1,17 @@
 """独自Ubuntu sandboxの必要コマンドと不要機能の制限を通常の実行経路で検証する。"""
 
 import asyncio
-import os
-import uuid
 
 import pytest
 
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
 from soj_shared.models.execution import ExecutionStatus
-from tests.integration.test_full_problem_regression import PROBLEM_REPOSITORY
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 
-
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="set SOJ_RUN_DOCKER_TESTS=1 for rootless sandbox tests",
-    ),
-]
+pytestmark = SOLUTION_MARKS
 
 
 @pytest.mark.parametrize(
@@ -65,15 +58,7 @@ pytestmark = [
 )
 def test_minimal_sandbox_commands_and_restrictions(command: str) -> None:
     # 各入力は専用ownerのsandboxで実行し、成功・失敗にかかわらずcontainerを回収する。
-    manager = ContainerManager(pool_size=1, owner_id=f"tools-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, problem_repository=PROBLEM_REPOSITORY
-    )
-    manager.initialize_pool()
-    try:
+    with solution_client(solution_repository()) as client:
         result = asyncio.run(client.run_with_timeout(command, "STANDARD-00000001"))
         assert result.status is ExecutionStatus.COMPLETED, result
         assert result.exit_code == 0, (result.stdout, result.stderr)
-    finally:
-        manager.shutdown_pool()
-        client.close()
