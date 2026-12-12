@@ -193,6 +193,35 @@ class Deployment:
         """既存DBのある環境だけを更新する。破棄・自動rollback・pruneは実施しない。"""
         if (self.state / "FAILED").exists():
             raise RuntimeError("previous deployment needs manual recovery")
+        self._check_host()
+        override = self.repository / "docker-compose.override.yml"
+        self._check_override(override)
+        record = read_record(self.incoming, self.sha)
+        previous_sha = run("git", "rev-parse", "HEAD")
+        if not self._is_current_main():
+            self.stage("superseded; no production changes")
+            return
+        run("git", "merge-base", "--is-ancestor", previous_sha, self.sha)
+        project, db_volume, db_image = self._existing_database(override)
+        run(
+            "docker", "load", "--input", str(self.incoming / "runtime.tar"), timeout=900
+        )
+        check_images(record, db_image)
+        if not self._is_current_main():
+            self.stage("superseded after image transfer; no service changes")
+            return
+        run("git", "merge", "--ff-only", self.sha)
+        candidate, origin = self._prepare_candidate(project, db_volume, record)
+        self._activate(override, candidate, origin, record)
+
+    def _is_current_main(self) -> bool:
+        """転送前後で最新の main を取得し、古い配備による上書きを防ぐ。"""
+        run("git", "fetch", "origin", "refs/heads/main")
+        return run("git", "rev-parse", "FETCH_HEAD") == self.sha
+
+    @staticmethod
+    def _check_host() -> None:
+        """配備前にホストの実行権限・接続先・作業ツリーを検証する。"""
         if os.getuid() == 0:
             raise DeploymentError("run as the rootless Docker owner")
         # CIの専用socketも尊重する。未指定の本番loginだけ標準rootless socketを使う。
@@ -213,20 +242,19 @@ class Deployment:
             raise DeploymentError("rootless Docker with cgroup v2 is required")
         if run("git", "status", "--porcelain"):
             raise DeploymentError("production checkout must be clean")
-        override = self.repository / "docker-compose.override.yml"
+
+    @staticmethod
+    def _check_override(override: Path) -> None:
+        """既存の管理対象外ファイルを上書きしない。"""
         if override.exists() and (
             override.is_symlink()
             or not json.loads(override.read_text()).get("x-soj-deployment")
         ):
             raise DeploymentError("an unmanaged Compose override exists")
-        record = read_record(self.incoming, self.sha)
-        previous_sha = run("git", "rev-parse", "HEAD")
-        run("git", "fetch", "origin", "refs/heads/main")
-        if run("git", "rev-parse", "FETCH_HEAD") != self.sha:
-            self.stage("superseded; no production changes")
-            return
-        run("git", "merge-base", "--is-ancestor", previous_sha, self.sha)
-        # git自体が未追跡fileとの衝突を拒否する。resetや強制checkoutは使用しない。
+
+    @staticmethod
+    def _existing_database(override: Path) -> tuple[str, str, str]:
+        """稼働中のプロジェクト名、照合済み DB ボリューム名とイメージ ID を返す。"""
         previous_command = ["./deploy/rootless-compose.sh", "-f", "docker-compose.yml"]
         if override.exists():
             previous_command += ["-f", str(override)]
@@ -253,15 +281,12 @@ class Deployment:
         ]
         if old_mounts != [old_config["volumes"]["db_data"]["name"]]:
             raise DeploymentError("existing DB volume does not match Compose")
-        run(
-            "docker", "load", "--input", str(self.incoming / "runtime.tar"), timeout=900
-        )
-        check_images(record, db["Image"])
-        run("git", "fetch", "origin", "refs/heads/main")
-        if run("git", "rev-parse", "FETCH_HEAD") != self.sha:
-            self.stage("superseded after image transfer; no service changes")
-            return
-        run("git", "merge", "--ff-only", self.sha)
+        return project, old_mounts[0], db["Image"]
+
+    def _prepare_candidate(
+        self, project: str, db_volume: str, record: dict
+    ) -> tuple[Path, str]:
+        """新設定の DB 保存先と HTTPS を、サービス停止前に検証する。"""
         candidate = self.state / "candidate.json"
         candidate.write_text(json.dumps(override_for(record)))
         self.command = [
@@ -281,7 +306,7 @@ class Deployment:
             for mount in config["services"]["db"]["volumes"]
             if mount["target"] == "/var/lib/postgresql/data"
         ]
-        if config["volumes"]["db_data"]["name"] != old_mounts[0] or data_mounts != [
+        if config["volumes"]["db_data"]["name"] != db_volume or data_mounts != [
             ("volume", "db_data", "/var/lib/postgresql/data")
         ]:
             raise DeploymentError("candidate must preserve the existing DB volume")
@@ -297,6 +322,12 @@ class Deployment:
             or parsed.fragment
         ):
             raise DeploymentError("SERVER_URL must be a public HTTPS origin")
+        return candidate, origin
+
+    def _activate(
+        self, override: Path, candidate: Path, origin: str, record: dict
+    ) -> None:
+        """受付停止から稼働確認までを行い、成功時だけ配備記録を確定する。"""
         # 起動確認は生成物の取り違えも検出する。新設定は運用時の通常Composeにも残す。
         self.stage("stop services")
         self.stopped = True

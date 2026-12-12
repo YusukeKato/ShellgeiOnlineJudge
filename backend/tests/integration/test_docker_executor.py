@@ -66,7 +66,7 @@ def test_runner_restart_reconciles_owned_sandbox_containers() -> None:
 
 def test_real_container_has_required_baseline_isolation() -> None:
     # 実containerのrootless接続、resource制限、mount、権限、network分離を確認する。
-    manager = ContainerManager(pool_size=1)
+    manager = ContainerManager(pool_size=1, owner_id=f"integration-{uuid.uuid4().hex}")
     manager.initialize_pool()
     try:
         assert manager.client is not None
@@ -179,7 +179,7 @@ def test_real_container_has_required_baseline_isolation() -> None:
 
 def test_real_writable_area_rejects_capacity_and_inode_exhaustion() -> None:
     # 書込可能領域の容量・inode上限と、container再利用時の状態消去を確認する。
-    manager = ContainerManager(pool_size=1)
+    manager = ContainerManager(pool_size=1, owner_id=f"integration-{uuid.uuid4().hex}")
     manager.initialize_pool()
     try:
         container = manager.get_container()
@@ -226,7 +226,7 @@ def test_real_writable_area_rejects_capacity_and_inode_exhaustion() -> None:
 
 def test_real_workdir_home_input_image_and_request_isolation() -> None:
     # v3 fixture、HOME、画像出力が動作し、request間で作業fileが共有されないことを確認する。
-    manager = ContainerManager(pool_size=1)
+    manager = ContainerManager(pool_size=1, owner_id=f"integration-{uuid.uuid4().hex}")
     client = ShellgeiDockerClient(
         container_manager=manager,
         max_concurrent=1,
@@ -271,7 +271,7 @@ def test_real_workdir_home_input_image_and_request_isolation() -> None:
 
 def test_real_exec_separates_stdout_stderr_exit_code_and_duration() -> None:
     # 実Docker execのstdout/stderr、非0終了code、所要時間を構造化して取得する。
-    manager = ContainerManager(pool_size=1)
+    manager = ContainerManager(pool_size=1, owner_id=f"integration-{uuid.uuid4().hex}")
     client = ShellgeiDockerClient(
         container_manager=manager,
         max_concurrent=1,
@@ -300,7 +300,7 @@ def test_real_exec_separates_stdout_stderr_exit_code_and_duration() -> None:
 
 def test_real_silent_timeout_cleans_up_and_worker_recovers() -> None:
     # 無出力commandのtimeout後にcontainerを破棄し、次の実行へ回復できることを確認する。
-    manager = ContainerManager(pool_size=1)
+    manager = ContainerManager(pool_size=1, owner_id=f"integration-{uuid.uuid4().hex}")
     client = ShellgeiDockerClient(
         container_manager=manager,
         max_concurrent=1,

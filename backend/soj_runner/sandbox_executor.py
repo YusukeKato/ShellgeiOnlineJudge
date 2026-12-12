@@ -252,34 +252,17 @@ class SandboxOutputCapturer:
         artifactの欠損、Docker読込失敗、空data、上限超過はNoneへ変換する。
         pathと上限は起動時検証済みproblem schemaからだけ受け取る。
         """
-        artifact = BoundedByteBuffer(max_bytes + 1)
-        try:
-            artifact_stream = container.exec_run(
-                [
-                    "/usr/bin/head",
-                    "-c",
-                    str(max_bytes + 1),
-                    "--",
-                    f"{SANDBOX_WORK_DIRECTORY}/{path}",
-                ],
-                stdout=True,
-                stderr=False,
-                stream=True,
-            )
-            chunks = (
-                (artifact_stream.output,)
-                if isinstance(artifact_stream.output, bytes)
-                else artifact_stream.output
-            )
-            for chunk in chunks:
-                if chunk and not artifact.append(chunk):
-                    return None
-        except Exception:
-            return None
-        payload = artifact.to_bytes()
-        if not payload or len(payload) > max_bytes:
-            return None
-        return payload
+        return self._read_artifact(
+            container,
+            [
+                "/usr/bin/head",
+                "-c",
+                str(max_bytes + 1),
+                "--",
+                f"{SANDBOX_WORK_DIRECTORY}/{path}",
+            ],
+            max_bytes,
+        )
 
     def capture_display_artifact(self, container: Any, max_bytes: int) -> bytes | None:
         """固定の通常GIF候補を残りbyte枠内で読み、リンク・FIFO待ち・上限超過を避ける。
@@ -288,23 +271,31 @@ class SandboxOutputCapturer:
         nofollowは最終pathのsymlinkを拒否し、nonblockはFIFOに差し替えられても待たない。
         形式の検証はPillowを持つbackendで行う。読込失敗・空・上限超過は表示なしとする。
         """
+        return self._read_artifact(
+            container,
+            [
+                "/usr/bin/dd",
+                "if=/media/output.gif",
+                "iflag=nofollow,nonblock,count_bytes",
+                "bs=65536",
+                f"count={max_bytes + 1}",
+                "status=none",
+            ],
+            max_bytes,
+        )
+
+    @staticmethod
+    def _read_artifact(
+        container: Any, command: list[str], max_bytes: int
+    ) -> bytes | None:
+        """判定用と表示用の各読み出しを上限付きで回収し、途中終了でもストリームを閉じる。"""
         if max_bytes <= 0:
             return None
         buffer = BoundedByteBuffer(max_bytes + 1)
         stream = None
         try:
             stream = container.exec_run(
-                [
-                    "/usr/bin/dd",
-                    "if=/media/output.gif",
-                    "iflag=nofollow,nonblock,count_bytes",
-                    "bs=65536",
-                    f"count={max_bytes + 1}",
-                    "status=none",
-                ],
-                stdout=True,
-                stderr=False,
-                stream=True,
+                command, stdout=True, stderr=False, stream=True
             ).output
             chunks = (stream,) if isinstance(stream, bytes) else stream
             for chunk in chunks:

@@ -314,17 +314,21 @@ class ContainerManager:
                 self._pending_names.discard(container_name)
                 self._managed[self._container_id(container)] = container
 
-            try:
-                container.start()
-            except Exception:
-                self._cleanup_container(container, kill=False)
-                raise
-            try:
-                self._validate_container_resource_limits(container)
-            except Exception:
-                self._cleanup_container(container)
-                raise
+            self._start_and_validate(container)
             return container
+
+    def _start_and_validate(self, container: Any) -> None:
+        """作成ロック内で起動・制限検査を行い、失敗した段階に応じて回収する。"""
+        try:
+            container.start()
+        except Exception:
+            self._cleanup_container(container, kill=False)
+            raise
+        try:
+            self._validate_container_resource_limits(container)
+        except Exception:
+            self._cleanup_container(container)
+            raise
 
     def _create_and_add(self) -> Any:
         container = self._create_container()
