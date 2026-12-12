@@ -1,26 +1,17 @@
 """正規表現1〜10番の別解と典型的な誤答を、実sandboxとjudgeで検査する。"""
 
 import asyncio
-import os
-from pathlib import Path
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
-from soj_shared.problem_repository import build_problem_repository
 
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="explicit isolated-host opt-in is required",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 CASES = [
     (1, "sed -n '/^A/p' input.txt", "grep 'A' input.txt"),
     (
@@ -57,16 +48,9 @@ CASES = [
 
 def test_regex_solutions_and_mistakes() -> None:
     # 参照解答・別解は正解、部分一致・過剰な抽出・反復や境界の取り違えによる誤答は不正解になる。
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
-    manager = ContainerManager(pool_size=1)
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
+    repository = solution_repository()
     judge = ShellgeiJudge(repository)
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for number, alternative, mistake in CASES:
             problem_id = f"REGEX-{number:08}"
             reference = repository.require(problem_id).definition.reference_solution
@@ -85,6 +69,3 @@ def test_regex_solutions_and_mistakes() -> None:
                     JudgeVerdict.ACCEPTED if accepted else JudgeVerdict.WRONG_ANSWER
                 )
                 assert judge.judge(execution, problem_id).verdict is expected, context
-    finally:
-        manager.shutdown_pool()
-        client.close()

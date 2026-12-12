@@ -1,28 +1,18 @@
 """prの縦方向段組み、別解・誤答・適用限界をrootless sandboxで検査する。"""
 
 import asyncio
-import os
 import shlex
-import uuid
-from pathlib import Path
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 PROBLEM_ID = "PRACTICE-pr-01"
 
 
@@ -38,16 +28,10 @@ def _independent_expected(fixture: str) -> str:
 
 def test_pr_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
     """公開入力の縦方向配置を受理し、横方向・整列・欠落と印刷機能の適用限界を区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     reference = record.definition.reference_solution
     alternative = 'awk \'{a[NR]=$0} END{n=int((NR+1)/2);for(i=1;i<=n;i++){printf "%s",a[i];if(i+n<=NR)printf " | %s",a[i+n];print ""}}\' input.txt'
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-pr-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
 
     def evaluate(
@@ -85,8 +69,7 @@ def test_pr_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
         if verdict is JudgeVerdict.ACCEPTED:
             assert execution.stdout == expected, context
 
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         evaluate("reference", None, reference, record.expected_output)
         evaluate("awk_alternative", None, alternative, record.expected_output)
         mistakes = [
@@ -150,8 +133,3 @@ def test_pr_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
             alternative,
             _independent_expected(fixture),
         )
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

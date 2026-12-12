@@ -169,8 +169,9 @@ def test_runtime_checks_reuse_scanned_archive_in_parallel_jobs() -> None:
     browser_test = "test_compose_e2e.py::test_browser_submissions_and_display"
     assert regression["env"]["SOJ_RUN_FULL_REGRESSION"] == "1"
     assert "SOJ_COMPOSE_BROWSER_IMAGE" not in regression["env"]
-    assert "shopt -s nullglob" in regression["run"]
-    assert "test_problem_*_solutions.py" in regression["run"]
+    # 旧命名の個別解答テストも収集し、空の一致を黙って無視しない。
+    assert "backend/tests/integration/test_*_solutions.py" in regression["run"]
+    assert "nullglob" not in regression["run"]
     assert f"--deselect backend/tests/integration/{browser_test}" in regression["run"]
 
     # browser検査は省略せず、changes jobが選んだ範囲とshardだけで実行する。

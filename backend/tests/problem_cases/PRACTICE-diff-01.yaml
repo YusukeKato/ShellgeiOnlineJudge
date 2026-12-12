@@ -1,0 +1,11 @@
+cases:
+- alternative: |-
+    set -o pipefail
+    { diff input.txt revised.txt || [ "$?" -eq 1 ]; } |
+      sed -n -e 's/^< /- /p' -e 's/^> /+ /p'
+  mistake: diff --old-line-format='- %L' --new-line-format='' --unchanged-line-format='' input.txt revised.txt || [ "$?" -eq 1 ]
+  setup: |-
+    printf %s '' > input.txt && printf %s 'Solo
+    ' > revised.txt
+  expected: |
+    + Solo

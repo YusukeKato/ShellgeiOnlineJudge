@@ -1,26 +1,17 @@
 """cmpの回答例・別解・誤答とbyte境界をrootless sandboxで検査する。"""
 
 import asyncio
-import os
-from pathlib import Path
 import shlex
-import uuid
-import pytest
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 PROBLEM_ID = "PRACTICE-cmp-01"
 ALTERNATIVE = "paste <(od -An -v -tu1 -w1 input.txt) <(od -An -v -tu1 -w1 updated.txt) | awk '$1!=$2{print NR}'"
 CASES = [
@@ -37,15 +28,9 @@ CASES = [
 
 def test_cmp_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
     """公開2解法・4誤答と8境界で、全相違・1始まり・順序・UTF-8/LF位置を区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     reference = record.definition.reference_solution
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-cmp-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
 
     def evaluate(
@@ -90,8 +75,7 @@ def test_cmp_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
         if accepted:
             assert execution.stdout == expected, context
 
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for index, solution in enumerate((reference, ALTERNATIVE)):
             evaluate(f"public-{index}", solution, record.expected_output)
         mistakes = [
@@ -112,8 +96,3 @@ def test_cmp_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
             )
             for index, solution in enumerate((reference, ALTERNATIVE)):
                 evaluate(f"{label}-{index}", solution, expected, (original, updated))
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

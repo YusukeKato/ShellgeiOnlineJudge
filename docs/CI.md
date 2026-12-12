@@ -256,11 +256,12 @@ workflowやpin変更のreview保護もGitHub側で設定してください。
 
 ## 更新方針
 
-DependabotでActions・Poetry・frontend依存の週次PRを提案します。自動mergeは行いません。
+DependabotでActions・Poetry・frontend依存の週次PRを提案します。Dependabot 自体には自動マージを設定していません。
 通常のversion更新PRの同時作成上限は、各エコシステムごとに
 [Dependabot設定](../.github/dependabot.yml)の`open-pull-requests-limit`で管理します。
 これはリポジトリ全体の合計上限ではなく、security更新PRには適用されません。
-React・React DOMと両方の型定義は、通常のversion更新を同じPRへまとめます。
+通常の minor・patch 更新は Actions・Python・frontend ごとにまとめます。
+major 更新は別扱いにし、React・React DOM と両方の型定義の major 更新はグループにします。
 ReactとReact DOMはlockされた実versionを揃え、既存の画面テストで起動互換性を確認します。
 `@types/node`は実行環境と同じmajorを維持し、Dependabotのmajor更新提案を除外します。
 Node本体のmajorを移行するときに、型定義・CI・build imageを合わせて見直します。
@@ -270,6 +271,8 @@ lock fileを再解決した後に単体・型検査と本番imageの統合検証
 scannerは`ci/tools.json`、Poetry/Yarn bootstrapはworkflowの固定値をreviewして更新します。
 本番image digestは[本番運用](./PRODUCTION.md#image-digestの更新)の手順を使用します。
 
+[保守コマンド](DEVELOPMENT.md#保守コマンド) の `dependencies check --alpine` で固定版の配布状況を確認できます。
+実イメージで検査する下限は [ci/packages.py](../ci/packages.py) で Dockerfile の固定版と独立に管理します。
 Alpineの配布indexでは旧package revisionが置き換わるため、base imageのdigest固定だけでは
 後続の`apk add package=version`の再取得を保証できません。固定versionを取得できなくなった場合は、
 対象baseの`apk policy`で配布中のrevisionを確認し、同じpackageを固定しているDockerfileを
@@ -329,7 +332,8 @@ poetry run python ci/supply_chain.py runtime \
 
 PR では全問題回帰・DB 保存・共通 UI・障害復旧・イメージ境界を検査します。main は [再利用の条件](#prで検査したイメージの再利用) に従います。
 
-問題ごとの詳細な画面検査だけを、`soj_tools.problem_review`で選択します。
+解答テストは `backend/tests/integration/test_*_solutions.py` をまとめて収集します。
+問題ごとの詳細な画面検査だけを、`soj_tools.problem_review`で選択します。検証用 YAML もファイル名の ID を対象に含めます。
 PRはbase SHAと検査対象merge SHA、main pushはeventのbefore SHAと対象SHAの差分を使います。
 問題data・個別問題test・文書（Markdown）だけなら代表例と変更問題、共通code変更・削除・未知file・差分取得不能・週次・手動実行なら全問題です。
 詳細な対象と手動指定は[Docker統合テスト](../backend/tests/integration/README.md#問題追加時の画面検査)を正本とします。

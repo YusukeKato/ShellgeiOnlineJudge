@@ -1,0 +1,7 @@
+cases:
+- alternative: LC_ALL=C awk '/^@@ / {print n+0, substr($0,4)} {n+=length($0)+1}' input.txt
+  mistake: grep -n '^@@ ' input.txt | sed 's/:@@ / /'
+  setup: printf '猫\n\n@@ A\n@@ A\n' > input.txt
+  expected: |
+    5 A
+    10 A

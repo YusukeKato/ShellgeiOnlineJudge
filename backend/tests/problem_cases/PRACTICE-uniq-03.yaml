@@ -1,0 +1,13 @@
+cases:
+- alternative: awk 'NR == 1 || $2 != prev {print} {prev = $2}' input.txt
+  mistake: uniq input.txt
+  setup: printf '09:00 RUN\n09:01 RUN\n09:02 RUN\n' > input.txt
+  expected: |
+    09:00 RUN
+- alternative: awk 'NR == 1 || $2 != prev {print} {prev = $2}' input.txt
+  mistake: awk '!seen[$2]++' input.txt
+  setup: printf '09:00 RUN\n09:01 STOP\n09:02 RUN\n' > input.txt
+  expected: |
+    09:00 RUN
+    09:01 STOP
+    09:02 RUN

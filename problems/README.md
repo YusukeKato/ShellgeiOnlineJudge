@@ -141,6 +141,8 @@ NULを許可しません。同一fixture pathの重複と、提出command用に�
 ## 問題の追加・改訂
 
 - **新問**　`v3/` に YAML、`image/` に同じ ID の JPEG を追加し、[設計記録](../docs/problem-design-notes.md) とテストを更新します。テキスト問題にも JPEG が必要です。
+  テキスト問題はリポジトリ直下で `poetry run python tools/soj.py problems sync --new 問題ID` を実行すると、共通の白画像を新規作成して manifest を更新できます。
+  既存画像は上書きしません。画像作成後の検査に失敗した場合は原因を修正し、`--new 問題ID` を外して再実行します。
 - **改訂**　移行済みの問題は [改訂登録](../backend/tests/fixtures/problem_revisions.json) に変更した旧フィールド名と定義の SHA-256 を記載します。型付き定義を UTF-8 の JSON（キー昇順、`ensure_ascii=False`、区切り `,` と `:`）にして計算します。画像も変える場合は旧 JPEG を `legacy_image/` に保存し、新しい JPEG のハッシュを登録します。
 - **共通**　`yaml_data/` と `semantic_manifest.json` は移行時の比較用です。上書きせず、未変更の項目・実行方針・判定方法が保たれることを確認します。
 

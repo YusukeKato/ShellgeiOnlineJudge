@@ -4,10 +4,8 @@ from pathlib import Path
 
 import pytest
 from soj_shared.problem_schema import load_problem_definition
-from soj_shared.problem_repository import build_problem_repository
-from soj_runner.container_manager import ContainerManager
+from tests.integration.solution_support import solution_client, solution_repository
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.run_shellgei import ShellgeiDockerClient
 
 
 pytestmark = [
@@ -22,24 +20,13 @@ pytestmark = [
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 V3_DIRECTORY = REPOSITORY_ROOT / "problems" / "v3"
-PROBLEM_REPOSITORY = build_problem_repository(
-    V3_DIRECTORY,
-    REPOSITORY_ROOT / "problems/image",
-    V3_DIRECTORY / "manifest.json",
-)
 
 
 def test_all_problem_answers_in_real_sandboxes() -> None:
     # 全回答例を実行し、画像問題のみconvert未収録による画像欠損を確認する。
-    manager = ContainerManager(pool_size=1)
-    client = ShellgeiDockerClient(
-        container_manager=manager,
-        max_concurrent=1,
-        problem_repository=PROBLEM_REPOSITORY,
-    )
-    judge = ShellgeiJudge(PROBLEM_REPOSITORY)
-    manager.initialize_pool()
-    try:
+    repository = solution_repository()
+    judge = ShellgeiJudge(repository)
+    with solution_client(repository) as client:
         for yaml_path in sorted(V3_DIRECTORY.glob("*.yaml")):
             definition = load_problem_definition(yaml_path)
             execution = asyncio.run(
@@ -56,6 +43,3 @@ def test_all_problem_answers_in_real_sandboxes() -> None:
                 assert verdict is JudgeVerdict.WRONG_IMAGE, yaml_path.name
             else:
                 assert verdict is JudgeVerdict.ACCEPTED, yaml_path.name
-    finally:
-        manager.shutdown_pool()
-        client.close()

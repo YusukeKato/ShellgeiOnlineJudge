@@ -1,0 +1,21 @@
+{
+  "response": {
+    "api_version": 3,
+    "submission_id": 1,
+    "submitted_at": "2026-12-12T00:00:00Z",
+    "verdict": "wrong_answer",
+    "reason": "output_mismatch",
+    "execution": {
+      "status": "completed",
+      "stdout": "ok",
+      "stderr": "",
+      "exit_code": 0,
+      "timed_out": false,
+      "truncated": false,
+      "duration_ms": 12
+    },
+    "artifact": { "media_type": "image/gif", "data": "R0lG" },
+    "persistence": "saved"
+  },
+  "error": { "api_version": 3, "code": "runner_busy", "message": "busy" }
+}

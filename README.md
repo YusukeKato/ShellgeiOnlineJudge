@@ -7,6 +7,7 @@
 - **検査だけ**なら [Python](docs/DEVELOPMENT.md#ホストでの検査) または [frontend](docs/DEVELOPMENT.md#frontendをホストで検査する場合) から。Docker・DB・TLS は不要です。
 - **全体を起動する**なら [開発手順](docs/DEVELOPMENT.md#目的別の入口) に沿って rootless Docker を準備します。
 - 変更前に [作業規約](AGENTS.md)、変更後に [反映方法](docs/DEVELOPMENT.md#変更を反映する) と [検査一覧](docs/DEVELOPMENT.md#変更内容に応じた検査) を確認してください。
+- 日々の検査・作問・依存確認・CI 確認には [保守コマンド](docs/DEVELOPMENT.md#保守コマンド) を使えます。
 
 ## 全体の構成
 

@@ -64,6 +64,8 @@ def test_markdown_only_changes_check_only_representatives() -> None:
         "backend/tests/integration/test_compose_e2e.py",
         ".github/workflows/supply_chain.yaml",
         "deploy/sandbox/Dockerfile",
+        "backend/tests/problem_cases/DELETED-01.yaml",
+        "backend/tests/problem_cases.py",
         "problems/v3/DELETED-01.yaml",
         "problems/v3/odd.txt",
     ],
@@ -185,3 +187,11 @@ def test_main_writes_selection_and_shards_to_job_output(
     assert output.read_text() == (
         'browser_selection=all\nbrowser_shards=["0/3", "1/3", "2/3"]\n'
     )
+
+
+def test_case_file_selects_its_problem() -> None:
+    """検証ケースだけを変更しても対象問題の画面を検査する。"""
+    paths = ["backend/tests/problem_cases/STANDARD-00000065.yaml"]
+    assert json.loads(review.selection_for_paths(paths, AVAILABLE)) == [
+        "STANDARD-00000065"
+    ]

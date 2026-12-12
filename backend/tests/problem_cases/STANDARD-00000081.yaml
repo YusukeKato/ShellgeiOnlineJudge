@@ -1,0 +1,10 @@
+cases:
+- alternative: awk 'NR==1{s=$0;next} {s=substr(s,1,$1) $2 substr(s,$1+length($2)+1)} END{print s}' input.txt
+  mistake: head -n1 input.txt
+  setup: |-
+    printf %s 'ABCD
+    0 ....
+    2 EF
+    ' > input.txt
+  expected: |
+    ..EF

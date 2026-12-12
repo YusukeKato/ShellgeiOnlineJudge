@@ -52,7 +52,7 @@ namespace_packages = true
 explicit_package_bases = true
 
 [tool.pytest.ini_options]
-pythonpath = ["backend"]
+pythonpath = [".", "backend"]
 testpaths = ["backend/tests"]
 markers = [
     "docker: requires an explicitly enabled Docker integration-test environment",

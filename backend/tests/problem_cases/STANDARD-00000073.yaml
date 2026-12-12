@@ -1,0 +1,6 @@
+cases:
+- alternative: awk '{for(i=1;i<=NF;i++)printf "%c",strtonum("0x"$i)}' input.txt | sed -n 's/^WARN //p'
+  mistake: tr -d ' \n' < input.txt | basenc --base16 -d | sed -n 's/.*WARN //p'
+  setup: printf '57 41\n52 4E 20 20 78 0A\n' > input.txt
+  expected: |2
+     x

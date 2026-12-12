@@ -1,19 +1,16 @@
 """lnの回答例・別解・誤答・境界条件とrequest間のfile分離を実sandboxで確認する。"""
 
 import asyncio
-import os
-from pathlib import Path
 import shlex
-import uuid
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 from tests.test_ln_problem import (
     ALTERNATIVE,
     CASES,
@@ -21,28 +18,15 @@ from tests.test_ln_problem import (
     expected_link_trace,
 )
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 
 
 def test_ln_solutions_mistakes_boundaries_and_request_isolation() -> None:
     """2解法・3誤答・7境界と、実inode共有・request間の本文/別名分離を検査する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     judge = ShellgeiJudge(repository)
     reference = record.definition.reference_solution
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-ln-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
 
     def evaluate(
         label: str, solution: str, original: str | None = None, accepted: bool = True
@@ -103,8 +87,7 @@ def test_ln_solutions_mistakes_boundaries_and_request_isolation() -> None:
         ("symlink", reference.replace("ln input.txt", "ln -s input.txt", 1)),
         ("overwrite", reference.replace(" >> ", " > ", 1)),
     ]
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         check_fixture(
             "ln input.txt shared.txt && test input.txt -ef shared.txt "
             "&& test ! -L shared.txt && stat -c %h input.txt",
@@ -121,8 +104,3 @@ def test_ln_solutions_mistakes_boundaries_and_request_isolation() -> None:
             for index, solution in enumerate((reference, ALTERNATIVE)):
                 evaluate(f"{label}-{index}", solution, original)
         check_fixture(fresh, CASES[0][1] + "1\n")
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

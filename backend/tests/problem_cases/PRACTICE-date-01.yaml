@@ -1,0 +1,8 @@
+cases:
+- alternative: xargs -I@ date -u -d @ '+%G-W%V-%u' < input.txt
+  mistake: date -u -f input.txt '+%Y-W%V-%u'
+  setup: printf '2024-02-29\n2016-01-03\n2024-02-29\n' > input.txt
+  expected: |
+    2024-W09-4
+    2015-W53-7
+    2024-W09-4

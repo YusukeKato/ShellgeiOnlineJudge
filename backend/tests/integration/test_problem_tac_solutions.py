@@ -1,35 +1,23 @@
 """tacの区切り指定、別解、誤答と境界条件をrootless sandboxで検証する。"""
 
 import asyncio
-import os
 import shlex
-import uuid
-from pathlib import Path
-
-import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 PROBLEM_ID = "PRACTICE-tac-01"
 
 
 def test_tac_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
     """記録順だけの逆転を受理し、行反転・文字反転・区切りの誤指定を区別する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(PROBLEM_ID)
     reference = record.definition.reference_solution
     alternative = (
@@ -53,13 +41,8 @@ def test_tac_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
             JudgeVerdict.WRONG_ANSWER,
         ),
     ]
-    manager = ContainerManager(pool_size=1, owner_id=f"soj-tac-{uuid.uuid4().hex}")
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for label, command, verdict in cases:
             execution = asyncio.run(client.run_with_timeout(command, PROBLEM_ID))
             context = (label, command, execution)
@@ -93,8 +76,3 @@ def test_tac_solutions_mistakes_and_boundaries_in_real_sandboxes() -> None:
                 assert execution.status is ExecutionStatus.COMPLETED, context
                 assert execution.exit_code == 0 and execution.stderr == "", context
                 assert execution.stdout == expected, context
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

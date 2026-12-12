@@ -1,0 +1,6 @@
+cases:
+- alternative: ': > data/empty.txt; while IFS= read -r f || [ -n "$f" ]; do if n=$(stat -c %s -- "$f" 2>/dev/null); then case "$n" in 0) s=EMPTY;; *) s=DATA;; esac; else s=MISSING; fi; printf ''%s %s\n'' "$f" "$s"; done < input.txt'
+  mistake: sed 's/$/ DATA/' input.txt
+  setup: printf 'data/blank note.txt' > input.txt
+  expected: |
+    data/blank note.txt DATA

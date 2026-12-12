@@ -1,0 +1,19 @@
+cases:
+- alternative: |-
+    awk '{
+      for (i=length($0); i>0; i--) {
+        c=substr($0,i,1)
+        printf "%s", (c=="<" ? ">" : c==">" ? "<" : c)
+      }
+      print ""
+    }' input.txt
+  mistake: rev input.txt
+  setup: |-
+    printf %s '<
+    ^
+    v
+    ' > input.txt
+  expected: |
+    >
+    ^
+    v

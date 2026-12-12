@@ -1,0 +1,12 @@
+cases:
+- alternative: awk '{a[$1]=$2; if(NR==1||$1<lo)lo=$1; if(NR==1||$1>hi)hi=$1} END {for(t=lo;t<=hi;t++){if(t in a){l=t;r=t+1;while(r<=hi && !(r in a))r++; print t,a[t]} else print t,(a[l]*(r-t)+a[r]*(t-l))/(r-l)}}' input.txt
+  mistake: sort -k1,1n input.txt
+  setup: |-
+    printf %s '3 0
+    0 9
+    ' > input.txt
+  expected: |
+    0 9
+    1 6
+    2 3
+    3 0

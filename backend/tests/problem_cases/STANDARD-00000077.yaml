@@ -1,0 +1,11 @@
+cases:
+- alternative: awk 'sub(/\\$/,""){s=s $0; next} {print ++n, s $0; s=""}' input.txt
+  mistake: nl -w1 -s' ' input.txt
+  setup: |-
+    printf %s 'A \
+    B
+    C\D
+    ' > input.txt
+  expected: |
+    1 A B
+    2 C\D

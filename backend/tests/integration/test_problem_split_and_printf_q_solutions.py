@@ -1,29 +1,21 @@
 """巡回配分とBash引数表記の参照解・別解・誤答・境界をrootless sandboxで検査する。"""
 
 import asyncio
-import os
-from pathlib import Path
 import shlex
 import string
-import uuid
 
 import pytest
 
 from soj_backend.judge import JudgeVerdict, ShellgeiJudge, TextJudgeInput, judge_text
-from soj_runner.container_manager import ContainerManager
-from soj_runner.run_shellgei import ShellgeiDockerClient
+from tests.integration.solution_support import (
+    SOLUTION_MARKS,
+    solution_client,
+    solution_repository,
+)
 from soj_shared.models.execution import ExecutionStatus
 from soj_shared.models.problem import TextJudgeSpecification
-from soj_shared.problem_repository import build_problem_repository
 
-pytestmark = [
-    pytest.mark.docker,
-    pytest.mark.skipif(
-        os.getenv("SOJ_RUN_DOCKER_TESTS") != "1",
-        reason="解答の実行にはrootless Dockerへの明示指定が必要",
-    ),
-]
-PROBLEMS = Path(__file__).resolve().parents[3] / "problems"
+pytestmark = SOLUTION_MARKS
 IDS = ("PRACTICE-split-01", "PRACTICE-printf-02")
 ALTERNATIVES = {
     "PRACTICE-split-01": "awk '{part[(NR-1)%3]=part[(NR-1)%3] $0 ORS} END{for(i=0;i<3;i++)printf \"[part_%d]\\n%s\",i,part[i]}' input.txt",
@@ -117,18 +109,10 @@ def test_split_and_printf_solutions_mistakes_and_boundaries_in_real_sandboxes(
     problem_id: str,
 ) -> None:
     """公開の2解法・4誤答と境界を検証し、splitが生成したfileの次requestへの残存も拒否する。"""
-    repository = build_problem_repository(
-        PROBLEMS / "v3", PROBLEMS / "image", PROBLEMS / "v3/manifest.json"
-    )
+    repository = solution_repository()
     record = repository.require(problem_id)
     reference = record.definition.reference_solution
     alternative = ALTERNATIVES[problem_id]
-    manager = ContainerManager(
-        pool_size=1, owner_id=f"soj-split-printf-{uuid.uuid4().hex}"
-    )
-    client = ShellgeiDockerClient(
-        container_manager=manager, max_concurrent=1, problem_repository=repository
-    )
     judge = ShellgeiJudge(repository)
 
     def evaluate(
@@ -170,8 +154,7 @@ def test_split_and_printf_solutions_mistakes_and_boundaries_in_real_sandboxes(
         if accepted:
             assert execution.stdout == expected, context
 
-    try:
-        manager.initialize_pool()
+    with solution_client(repository) as client:
         for index, solution in enumerate((reference, alternative)):
             evaluate(f"public-{index}", solution, record.expected_output)
         for label, solution in MISTAKES[problem_id]:
@@ -191,8 +174,3 @@ def test_split_and_printf_solutions_mistakes_and_boundaries_in_real_sandboxes(
                 "isolated\n",
                 "",
             )
-    finally:
-        try:
-            manager.shutdown_pool()
-        finally:
-            client.close()

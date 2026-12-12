@@ -210,6 +210,36 @@ def render_problem_manifest(manifest: ProblemManifestV1) -> str:
     )
 
 
+def _requires_gif(definition: ProblemDefinitionV3) -> bool:
+    """プレビューとは別に判定用 GIF が必要な問題を識別する。"""
+    judge = definition.judge
+    return judge.type == "image" and judge.artifact.media_type == "image/gif"
+
+
+def _load_record(definition_path: Path, image_directory: Path) -> ProblemRecord:
+    """1問の定義と必須JPEGを検証し、GIF判定の問題だけ追加画像を読み込む。"""
+    try:
+        definition = load_problem_definition(definition_path)
+    except ProblemSchemaError as exc:
+        raise ProblemRepositoryError(
+            f"failed to load problem definition: {definition_path}"
+        ) from exc
+    preview_path = image_directory / f"{definition.id}.jpg"
+    preview_image = _validate_image(preview_path, "image/jpeg")
+    if _requires_gif(definition):
+        image = _validate_image(
+            image_directory / f"{definition.id}.gif",
+            "image/gif",
+        )
+    else:
+        image = preview_image
+    return ProblemRecord(
+        definition=definition,
+        answer_image=image,
+        answer_image_base64=base64.b64encode(image).decode("ascii"),
+    )
+
+
 def collect_problem_records(
     definition_directory: Path,
     image_directory: Path,
@@ -239,33 +269,10 @@ def collect_problem_records(
     records: list[ProblemRecord] = []
     expected_gif_ids: set[str] = set()
     for definition_path in definition_paths:
-        try:
-            definition = load_problem_definition(definition_path)
-        except ProblemSchemaError as exc:
-            raise ProblemRepositoryError(
-                f"failed to load problem definition: {definition_path}"
-            ) from exc
-        preview_path = image_directory / f"{definition.id}.jpg"
-        preview_image = _validate_image(preview_path, "image/jpeg")
-        judge_specification = definition.judge
-        if (
-            judge_specification.type == "image"
-            and judge_specification.artifact.media_type == "image/gif"
-        ):
-            expected_gif_ids.add(definition.id)
-            image = _validate_image(
-                image_directory / f"{definition.id}.gif",
-                "image/gif",
-            )
-        else:
-            image = preview_image
-        records.append(
-            ProblemRecord(
-                definition=definition,
-                answer_image=image,
-                answer_image_base64=base64.b64encode(image).decode("ascii"),
-            )
-        )
+        record = _load_record(definition_path, image_directory)
+        records.append(record)
+        if _requires_gif(record.definition):
+            expected_gif_ids.add(record.definition.id)
     gif_ids = {path.stem for path in gif_paths}
     if gif_ids != expected_gif_ids:
         raise ProblemRepositoryError(
