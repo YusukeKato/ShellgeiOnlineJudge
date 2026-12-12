@@ -30,7 +30,7 @@ RUN yarn build
 
 # --- Serve Stage ---
 FROM nginx:1.31.11-alpine3.24@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e
-LABEL org.opencontainers.image.version="3.0.3"
+LABEL org.opencontainers.image.version="3.0.4"
 
 # nginx・X11/XPM・Brotli・zlib等のvendor修正版を維持し、CAの不信頼化も適用する。
 # SOJでは使わないcurlを削除し、CVE-2026-92392対象のlibcurlも残さない。
