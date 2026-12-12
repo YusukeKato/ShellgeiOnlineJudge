@@ -300,6 +300,13 @@ def scan(tools: Path, source: str, reports: Path, name: str) -> bool:
     report = reports / f"{name}.grype.json"
     run([str(tools / "grype"), f"sbom:{sbom}", "-o", "json", "--file", str(report)])
     result = json.loads(report.read_text())
+    return summarize_scan(result, source, name, reports, len(inventory["artifacts"]))
+
+
+def summarize_scan(
+    result: dict[str, Any], source: str, name: str, reports: Path, packages: int
+) -> bool:
+    """生の検出数を保持し、例外とリスク受容を重ねずに適用して停止判定を記録する。"""
     blocked = blocking_findings(result)
     exempted = python_runtime_exceptions(blocked, source, name, reports)
     accepted = python_runtime_risk_acceptances(
@@ -307,7 +314,7 @@ def scan(tools: Path, source: str, reports: Path, name: str) -> bool:
     )
     summary = {
         "target": name,
-        "packages": len(inventory["artifacts"]),
+        "packages": packages,
         "findings": len(result["matches"]),
         "blocking_before_exceptions": len(blocked),
         "exceptions": len(exempted),

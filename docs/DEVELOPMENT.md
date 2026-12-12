@@ -493,6 +493,25 @@ sandboxを変更した場合は先に[buildとID保存](#sandbox-imageのbuild�
 実施した検査、skip・未実施の理由と未確認範囲を報告し、関連する文書とdiffをレビューに残します。
 CI・公開前確認は[CI文書](./CI.md)・[リリース手順](./RELEASE.md)を参照してください。
 
+### 保守コマンド
+
+[Python 環境](#python環境の準備)を用意し、リポジトリ直下から `poetry run python tools/soj.py` に次の引数を付けます。
+
+| 引数 | 用途 |
+| --- | --- |
+| `check` | Python と [frontend](#frontendをホストで検査する場合) の基本検査。Yarn が必要。最初の失敗で停止 |
+| `check --changed` | 取得済みの origin/main との分岐点から未追跡分まで確認。画面だけなら frontend、問題データ・ケースだけなら Python。API・混在・不明は両方 |
+| `problems check` | 問題・画像・manifest を照合し件数と revision を表示。生成は [問題の追加・改訂](../problems/README.md#問題の追加・改訂) を参照 |
+| `problems find uniq` | ID・日英題名・回答例・設計記録を検索。正確な ID で検索すると該当記録も表示 |
+| `dependencies check` | OS パッケージの明示固定を表示し、frontend と DB の Alpine 共通指定を照合。任意の `--alpine` で公式の x86_64 配布一覧にも照合 |
+| `version` | 製品バージョンの正本を表示 |
+| `status` / `status --pr 番号` | 認証済みの GitHub CLI で main・配備または指定 PR の最新 SHA と各 CI の run・試行・結論を一度確認 |
+
+基本検査は Docker を起動しません。上表の統合検査と文書の確認を別途行います。
+Alpine の配布一覧にない固定版や取得失敗は非ゼロです。Debian・Ubuntu は固定値の表示のみです。これは更新候補の確認用で、脆弱性判定やインストールは行いません。
+CI 確認は未完了・失敗・配備記録なしで非ゼロです。表示された run で [省略条件](CI.md#文書だけの変更) を確認してください。
+この照会だけではレビュー・個別ジョブ・公開サイトの確認は完了しません。
+
 ### Docker統合テスト
 
 [選択表](../backend/tests/integration/README.md) で必要なイメージ・有効化フラグ・スキップ条件を確認します。

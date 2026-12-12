@@ -12,6 +12,7 @@ import docker
 import pytest
 import yaml
 
+from ci.packages import ALPINE_MINIMUM
 from tests.integration.image_samples import write_image_command
 from soj_shared.version import APP_VERSION
 from soj_runner.container_manager import OWNER_LABEL
@@ -395,7 +396,9 @@ def test_frontend_runtime_contains_fixed_nginx_and_x11_libraries(
         os.environ["SOJ_COMPOSE_FRONTEND_IMAGE"],
         [
             "-ec",
-            "nginx -v 2>&1; apk --no-network info --exists 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'libexpat>=2.11.0-r0' 'libxml2>=2.13.9-r5' 'libxslt>=1.1.43-r4' 'libx11>=1.8.14-r0' 'libxpm>=3.5.20-r0' 'brotli-libs>=1.2.1-r0' 'zlib>=1.4-r0' 'zstd-libs>=1.6.0-r1' 'musl>=1.2.6-r3' 'musl-utils>=1.2.6-r3'",
+            'nginx -v 2>&1; apk --no-network info --exists "$@"',
+            "check-versions",
+            *ALPINE_MINIMUM["frontend"],
         ],
         entrypoint="/bin/sh",
         network_mode="none",

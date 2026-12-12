@@ -7,6 +7,7 @@ from typing import Any
 import docker
 import pytest
 
+from ci.packages import ALPINE_MINIMUM
 from tests.postgres_support import database_image, upstream_postgres_image
 
 
@@ -71,18 +72,7 @@ def test_existing_database_survives_image_upgrade_and_rollback() -> None:
                 "--no-network",
                 "info",
                 "--exists",
-                "busybox>=1.37.0-r32",
-                "busybox-binsh>=1.37.0-r32",
-                "ssl_client>=1.37.0-r32",
-                "libcrypto3>=3.5.10-r0",
-                "libssl3>=3.5.10-r0",
-                "musl>=1.2.6-r3",
-                "musl-utils>=1.2.6-r3",
-                "zlib>=1.4-r0",
-                "zstd-libs>=1.6.0-r1",
-                "libxml2>=2.13.9-r5",
-                "libxslt>=1.1.43-r4",
-                "krb5-libs>=1.22.3-r0",
+                *ALPINE_MINIMUM["db"],
             ],
             entrypoint="/sbin/apk",
             network_mode="none",
