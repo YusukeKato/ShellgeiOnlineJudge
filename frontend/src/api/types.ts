@@ -27,10 +27,15 @@ export const JUDGE_REASONS = [
 ] as const;
 
 export type JudgeReason = (typeof JUDGE_REASONS)[number];
-export type ExecutionStatus = "completed" | "timed_out" | "output_limit" | "error";
-export type ArtifactMediaType = "image/jpeg" | "image/gif";
-export type PersistenceStatus = "saved" | "unavailable";
-export type PublicApiErrorCode = "problem_not_found" | "runner_busy" | "runner_unavailable";
+const EXECUTION_STATUSES = ["completed", "timed_out", "output_limit", "error"] as const;
+const ARTIFACT_MEDIA_TYPES = ["image/jpeg", "image/gif"] as const;
+const PERSISTENCE_STATUSES = ["saved", "unavailable"] as const;
+const PUBLIC_API_ERROR_CODES = ["problem_not_found", "runner_busy", "runner_unavailable"] as const;
+
+export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
+export type ArtifactMediaType = (typeof ARTIFACT_MEDIA_TYPES)[number];
+export type PersistenceStatus = (typeof PERSISTENCE_STATUSES)[number];
+export type PublicApiErrorCode = (typeof PUBLIC_API_ERROR_CODES)[number];
 
 export interface SubmissionRequestV3 {
   shellgei: string;
@@ -93,20 +98,6 @@ export class ApiContractError extends Error {
     this.name = "ApiContractError";
   }
 }
-
-const EXECUTION_STATUSES: readonly ExecutionStatus[] = [
-  "completed",
-  "timed_out",
-  "output_limit",
-  "error",
-];
-const ARTIFACT_MEDIA_TYPES: readonly ArtifactMediaType[] = ["image/jpeg", "image/gif"];
-const PERSISTENCE_STATUSES: readonly PersistenceStatus[] = ["saved", "unavailable"];
-const PUBLIC_API_ERROR_CODES: readonly PublicApiErrorCode[] = [
-  "problem_not_found",
-  "runner_busy",
-  "runner_unavailable",
-];
 
 const recordValue = (value: unknown, name: string): Record<string, unknown> => {
   // APIから受け取った値がobjectならfield参照可能な形で返し、それ以外は契約違反として拒否する。
