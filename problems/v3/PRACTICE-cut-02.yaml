@@ -1,0 +1,38 @@
+schema_version: 3
+id: PRACTICE-cut-02
+category: PRACTICE
+title:
+  ja: cut 2
+  en: cut 2
+statement:
+  ja: |
+    練習：cut
+
+    input.txt の各行には、商品コード、社内メモ、1つ以上の商品属性が | 区切りで記録されています。
+    cut を使い、各行から2列目の社内メモだけを取り除いてください。
+    残りの列は空欄も含めて | で区切り、行の順序と重複を保って出力してください。
+  en: |
+    Practice: cut
+
+    Each line of input.txt contains a product code, an internal note, and one or more product attributes separated by |.
+    Use cut to remove only the second field (the internal note) from each line.
+    Output the remaining fields separated by |, keeping empty fields, line order, and duplicate lines.
+reference_solution: cut -d'|' --complement -f2 input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      A1|hold|red|M
+      B2||blue
+      C3|staff|green||XL
+      A1|check|red|M
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    A1|red|M
+    B2|blue
+    C3|green||XL
+    A1|red|M

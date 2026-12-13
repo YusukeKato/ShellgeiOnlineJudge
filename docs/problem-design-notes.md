@@ -1147,6 +1147,7 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 | [PRACTICE-comm-01](#note-practice-comm-01) | comm 1 |
 | [PRACTICE-csplit-01](#note-practice-csplit-01) | csplit 1 |
 | [PRACTICE-cut-01](#note-practice-cut-01) | cut 1 |
+| [PRACTICE-cut-02](#note-practice-cut-02) | cut 2 |
 | [PRACTICE-date-01](#note-practice-date-01) | date 1 |
 | [PRACTICE-diff-01](#note-practice-diff-01) | diff 1 |
 | [PRACTICE-dirname-01](#note-practice-dirname-01) | dirname 1 |
@@ -1332,7 +1333,7 @@ HTTPS切断自体の原因は未確定。起動待ちの例外処理と期限・
 </details>
 
 <details>
-<summary>cat-01 〜 cut-01 の設計記録</summary>
+<summary>cat-01 〜 cut-02 の設計記録</summary>
 
 <a id="note-practice-cat-01"></a>
 
@@ -1461,6 +1462,14 @@ request間の本文・権限分離を確認する。
   STANDARD-00000037の数のまとまりの抽出は内容のパターンを使い、
   本問は固定位置と不連続な範囲選択を扱う。単なる区切り文字の削除や数値化とは区別する。
   公開入力はASCIIで、使用コマンドの構文は採点しない。
+
+<a id="note-practice-cut-02"></a>
+
+### PRACTICE-cut-02：cut 2
+
+- [問題データ](../problems/v3/PRACTICE-cut-02.yaml) は列数が一定でない商品一覧。社内メモだけを取り除く。
+- 初級。cut 1 の固定文字位置から、区切り文字とフィールド番号へ進む。除外する列を `--complement` で指定し、別解では `-f1,3-` で残す範囲を選ぶ。
+- 商品コードと属性をメモ抜きでつなぎ、想定出力を独立に確認。空のメモ、途中や末尾の空欄、削除後に重複する行を使い、列の決め打ちや空欄の圧縮を区別する。
 
 </details>
 
