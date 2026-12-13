@@ -1,0 +1,33 @@
+schema_version: 3
+id: STANDARD-00000085
+category: STANDARD
+title:
+  ja: 到着予定を協定世界時にそろえる
+  en: Convert Flight Arrivals to UTC
+statement:
+  ja: |
+    input.txt の各行には便名と、到着地の現地日時が半角スペースで区切られています。日時の末尾は UTC からの時差です。例えば +05:30 は UTC より5時間30分進んでいます。
+    到着予定を協定世界時（UTC）に換算し、便名 YYYY-MM-DD HH:MM の形式で1便ずつ出力してください。入力順を保ち、同じ時刻の便もすべて出力してください。
+  en: |
+    Each line of input.txt contains a flight number and its local arrival date and time separated by a space. The final offset is relative to UTC. For example, +05:30 is five hours and thirty minutes ahead of UTC.
+    Convert each arrival to UTC and print one line per flight in the format FLIGHT YYYY-MM-DD HH:MM. Keep the input order and include all flights even when their arrival times coincide.
+reference_solution: |-
+  cut -d' ' -f2 input.txt | date -u -f - '+%F %R' | paste -d' ' <(cut -d' ' -f1 input.txt) -
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      AX7 2027-01-01T00:20+09:00
+      BK41 2026-12-31T23:50-03:30
+      CQ3 2026-12-31T20:50+05:30
+      DX9 2026-12-31T07:05+00:00
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    AX7 2026-12-31 15:20
+    BK41 2027-01-01 03:20
+    CQ3 2026-12-31 15:20
+    DX9 2026-12-31 07:05
