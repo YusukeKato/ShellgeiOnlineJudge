@@ -1,0 +1,8 @@
+cases:
+- alternative: cut -d'|' -f1,3- input.txt
+  mistake: cut -d'|' -f1,3-4 input.txt
+  setup: printf 'D4|staff only|dark blue|\nE5|||wide||\nF6|check|S\n' > input.txt
+  expected: |
+    D4|dark blue|
+    E5||wide||
+    F6|S
