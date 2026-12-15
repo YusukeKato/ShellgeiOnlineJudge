@@ -1,0 +1,41 @@
+schema_version: 3
+id: PRACTICE-nl-01
+category: PRACTICE
+title:
+  ja: nl 1
+  en: nl 1
+statement:
+  ja: |
+    練習：nl
+
+    nl を使い、input.txt の行頭が Q: の行だけに、01 から始まる2桁の連番と半角スペース1個を付けてください。
+    ほかの行は先頭に半角スペース3個を付け、番号を進めません。元の行の内容と順序は保ってください。
+  en: |
+    Practice: nl
+
+    Use nl to prefix only lines of input.txt that start with Q: with a two-digit sequence number starting at 01 and one space.
+    Prefix every other line with three spaces without advancing the counter. Preserve the original text and order of all lines.
+reference_solution: |-
+  nl -d '' -b 'p^Q:' -w2 -nrz -s' ' input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      Q: Where?
+      A: Hall B
+      Note: Q: means question
+      Q: When?
+      Q: Where?
+      A: Hall B
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    01 Q: Where?
+       A: Hall B
+       Note: Q: means question
+    02 Q: When?
+    03 Q: Where?
+       A: Hall B

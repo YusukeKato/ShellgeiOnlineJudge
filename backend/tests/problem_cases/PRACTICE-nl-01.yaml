@@ -1,0 +1,12 @@
+cases:
+- alternative: |-
+    awk '{printf "%s%s\n", /^Q:/ ? sprintf("%02d ", ++n) : "   ", $0}' input.txt
+  mistake: nl -d '' -b 'pQ:' -w2 -nrz -s' ' input.txt
+  setup: |-
+    printf 'Intro\n Q: indented\nQ:\nq: lower\nQ:Next\n' > input.txt
+  expected: |2
+       Intro
+        Q: indented
+    01 Q:
+       q: lower
+    02 Q:Next

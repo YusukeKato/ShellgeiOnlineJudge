@@ -1176,6 +1176,7 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 | [PRACTICE-grep-05](#note-practice-grep-05) | grep 5 |
 | [PRACTICE-join-01](#note-practice-join-01) | join 1 |
 | [PRACTICE-ln-01](#note-practice-ln-01) | ln 1 |
+| [PRACTICE-nl-01](#note-practice-nl-01) | nl 1 |
 | [PRACTICE-numfmt-01](#note-practice-numfmt-01) | numfmt 1 |
 | [PRACTICE-od-01](#note-practice-od-01) | od 1 |
 | [PRACTICE-paste-01](#note-practice-paste-01) | paste 1 |
@@ -1732,6 +1733,14 @@ grep 1から複数の固定文字列による行全体の照合へ進む。候�
 [実sandbox検査](../backend/tests/integration/test_problem_ln_solutions.py)で回答例・別解・3誤答・7境界、
 inode共有とrequest間の分離を確認する。
 全問題回帰と日英大小画面は[作成ガイド](problem-authoring.md#作成・検証の進め方)に従う。
+
+<a id="note-practice-nl-01"></a>
+
+### PRACTICE-nl-01：nl 1
+
+[問題データ](../problems/v3/PRACTICE-nl-01.yaml)
+
+初級。通常65は抽出後の全行を数えるが、本問は質問以外も残す。nl の行頭パターンで質問だけを数え、ほかの行は番号と区切りの幅だけ空ける。別解は awk の条件付きカウンタ。公開入力の1・4・5行目に手で番号を振り、途中の Q:、字下げ、小文字、連続する質問と重複を検査する。
 
 <a id="note-practice-numfmt-01"></a>
 
