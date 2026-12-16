@@ -40,7 +40,7 @@ if importlib.util.find_spec('playwright'):
         raise RuntimeError('Playwright private Node must exclusively use the inspected OS CA')
     version = subprocess.check_output([str(private_node), '--version'], text=True, timeout=10).strip()
     parts = tuple(int(v) for v in version.removeprefix('v').split('.'))
-    if len(parts) != 3 or parts[0] != 24 or parts < (24, 22, 3):
+    if len(parts) != 3 or parts[0] != 24 or parts < (24, 24, 0):
         raise RuntimeError('Playwright private Node is below the supported security floor')
 for wheel in (pathlib.Path(ensurepip.__file__).parent / '_bundled').glob('pip-*.whl'):
     with zipfile.ZipFile(wheel) as archive:

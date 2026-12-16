@@ -17,9 +17,9 @@ IMAGES = {
 
 # 修正版の下限は、ビルドに使う固定値を誤って下げても検出できるよう独立させる。
 COMMON = (
-    "busybox>=1.37.0-r32",
-    "busybox-binsh>=1.37.0-r32",
-    "ssl_client>=1.37.0-r32",
+    "busybox>=1.37.0-r34",
+    "busybox-binsh>=1.37.0-r34",
+    "ssl_client>=1.37.0-r34",
     "libcrypto3>=3.5.10-r0",
     "libssl3>=3.5.10-r0",
     "musl>=1.2.6-r3",
@@ -30,7 +30,7 @@ COMMON = (
     "libxslt>=1.1.43-r4",
 )
 ALPINE_MINIMUM = {
-    "db": (*COMMON, "krb5-libs>=1.22.3-r0"),
+    "db": (*COMMON, "krb5-libs>=1.22.4-r0"),
     "frontend": (
         *COMMON,
         "libexpat>=2.11.0-r0",
