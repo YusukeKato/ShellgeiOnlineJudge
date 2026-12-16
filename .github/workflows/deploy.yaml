@@ -33,8 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --only-upgrade ca-certificates
+          bash ci/install_ubuntu_package.sh ca-certificates
           python3 ci/deploy.py wait
 
   deploy:
@@ -62,8 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --only-upgrade ca-certificates
+          bash ci/install_ubuntu_package.sh ca-certificates
           python3 ci/deploy.py verify "$RUNNER_TEMP/runtime-reports"
       - name: Install verified Session Manager plugin
         run: bash ci/install_session_manager.sh
