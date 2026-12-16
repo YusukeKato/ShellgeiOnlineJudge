@@ -1,0 +1,33 @@
+schema_version: 3
+id: PRACTICE-seq-01
+category: PRACTICE
+title:
+  ja: seq 1
+  en: seq 1
+statement:
+  ja: |
+    練習：seq
+
+    input.txt に、最初の棚番号、毎回引く数、棚番号の下限がこの順に書かれています。
+    seq を使い、最初の棚から指定の数ずつ番号を減らし、下限以上の棚番号を順に出力してください。
+    棚番号は1〜99です。1桁の番号は先頭に0を付け、半角カンマで区切って1行にまとめてください。
+  en: |
+    Practice: seq
+
+    input.txt gives the starting shelf number, the amount to subtract each time, and the lower limit, in that order.
+    Use seq to list the shelf numbers from the start down by the given step, stopping before going below the limit.
+    Shelf numbers range from 1 to 99. Pad single digits with a leading zero and print one comma-separated line with no spaces.
+reference_solution: |-
+  read start step limit < input.txt; seq -f '%02g' -s, "$start" "-$step" "$limit"
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      14 3 4
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    14,11,08,05

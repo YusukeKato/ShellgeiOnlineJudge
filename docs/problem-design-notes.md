@@ -1202,6 +1202,7 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 | [PRACTICE-sed-04](#note-practice-sed-04) | sed 4 |
 | [PRACTICE-sed-05](#note-practice-sed-05) | sed 5 |
 | [PRACTICE-sed-06](#note-practice-sed-06) | sed 6 |
+| [PRACTICE-seq-01](#note-practice-seq-01) | seq 1 |
 | [PRACTICE-sha256sum-01](#note-practice-sha256sum-01) | sha256sum 1 |
 | [PRACTICE-sort-01](#note-practice-sort-01) | sort 1 |
 | [PRACTICE-sort-02](#note-practice-sort-02) | sort 2 |
@@ -2000,6 +2001,15 @@ realpath 1から、起点を指定した相対パスへ進む。親、起点自�
 - 狙い・入力・既存との差：入力の名前の形を再記述せず、行末という位置へ追加する。複数桁と数字なしを含める。
 - 解法の核：sedの基礎操作。具体的なオプションと参照解答は問題データを参照。
 - 難易度：入門。
+
+<a id="note-practice-seq-01"></a>
+
+### PRACTICE-seq-01：seq 1
+
+[問題データ](../problems/v3/PRACTICE-seq-01.yaml)
+
+初級。通常3の連番生成から、負の増分で棚をたどる練習へ進む。read で値を受け、seq の書式と区切りを指定する。別解は awk の反復と printf。
+公開例は10をまたぎ、次の棚が下限を割る。境界例は全て1桁で下限に到達するため、入力の桁幅に依存するゼロ埋めも区別できる。
 
 <a id="note-practice-sha256sum-01"></a>
 
