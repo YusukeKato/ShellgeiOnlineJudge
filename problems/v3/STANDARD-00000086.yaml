@@ -1,0 +1,33 @@
+schema_version: 3
+id: STANDARD-00000086
+category: STANDARD
+title:
+  ja: 圧縮された伝言を読む
+  en: Read a Compressed Message
+statement:
+  ja: |
+    伝言を gzip で圧縮してから Base64 に変換し、途中で改行して input.txt に保存しました。ファイル全体で1つの伝言です。
+    元の伝言を、空行や連続する半角スペースも含めてそのまま出力してください。
+  en: |
+    A message was compressed with gzip, encoded in Base64, and wrapped across lines in input.txt. The entire file represents one message.
+    Print the original message exactly, preserving blank lines and consecutive spaces.
+reference_solution: base64 -d input.txt | gzip -dc
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      H4sIAAAAAAAC/3N3DHFVMOfy
+      TU0tUUgsUVAwsLQyMOXicirK
+      zEtXSFTITSzQ43KHqAEAgxc/
+      1CsAAAA=
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    GATE 7
+    Meet at  09:05
+
+    Bring a map.
+    GATE 7

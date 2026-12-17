@@ -36,8 +36,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --only-upgrade ca-certificates
+          bash ci/install_ubuntu_package.sh ca-certificates
           python ci/bootstrap_pip.py
           python -m pip install poetry==2.5.1 certifi==2026.10.23
           poetry check --lock

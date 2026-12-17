@@ -354,6 +354,10 @@ PRはbase SHAと検査対象merge SHA、main pushはeventのbefore SHAと対象S
 
 ## CA信頼ストアの検査
 
+GitHub ホストランナーの CA と D-Bus は [共通手順](../ci/install_ubuntu_package.sh) で取得します。
+更新とインストールの両方で Ubuntu 24.04 の `ubuntu.sources` だけを参照し、無関係な外部配布元の障害を切り離します。
+Ubuntu の索引取得や署名検証に失敗した場合は停止します。
+
 Pythonの依存取得前にCI runnerのOS CAを更新し、
 [`ci/bootstrap_pip.py`](../ci/bootstrap_pip.py)で公式SHA-256を照合したpip wheelをoffline installします。
 単に`PIP_CERT`を指定するだけでは、pipの同梱certifiが残る構成を保護できません。

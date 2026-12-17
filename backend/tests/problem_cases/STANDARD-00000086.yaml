@@ -1,0 +1,8 @@
+cases:
+- alternative: basenc --base64 -d input.txt | zcat
+  mistake: base64 -d input.txt | gzip -dc | sed '/^$/d'
+  setup: printf 'H4sIAAAAAAAC//P35uIyMeIC\nAKcoekEHAAAA\n' > input.txt
+  expected: |
+    OK
+
+    42

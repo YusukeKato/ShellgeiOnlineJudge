@@ -109,7 +109,7 @@ def test_playwright_runtime_guard_rejects_old_binary_and_redirected_path(
     monkeypatch.setitem(sys.modules, "playwright._impl._driver", driver)
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
     monkeypatch.setenv("NODE_OPTIONS", "--use-openssl-ca")
-    run = Mock(return_value="v24.22.3\n")
+    run = Mock(return_value="v24.24.0\n")
     monkeypatch.setattr(subprocess, "check_output", run)
 
     def inspect() -> None:
@@ -121,11 +121,11 @@ def test_playwright_runtime_guard_rejects_old_binary_and_redirected_path(
 
     inspect()
     assert run.call_args.args[0] == [private, "--version"]
-    for version in ("v24.22.1\n", "v22.23.5\n"):
+    for version in ("v24.22.3\n", "v22.24.0\n"):
         run.return_value = version
         with pytest.raises(RuntimeError, match="security floor"):
             inspect()
-    run.return_value = "v24.22.3\n"
+    run.return_value = "v24.24.0\n"
     driver.compute_driver_executable = lambda: ("/tmp/old-node", "cli.js")  # type: ignore[attr-defined]
     with pytest.raises(RuntimeError, match="inspected private Node"):
         inspect()

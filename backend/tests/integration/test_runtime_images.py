@@ -516,6 +516,14 @@ import subprocess
 import zlib
 from pathlib import Path
 
+# backend・runner の双方で shadow 由来の2パッケージが修正版以上であることを確認する。
+for package in ("login.defs", "passwd"):
+    revision = subprocess.check_output(
+        ["dpkg-query", "-W", "-f=${Version}", package], text=True
+    ).strip()
+    subprocess.run(
+        ["dpkg", "--compare-versions", revision, "ge", "1:4.17.5-0+deb13u1"], check=True
+    )
 minimum = "1:1.3.dfsg+really1.3.1-1+deb13u1"
 actual = subprocess.check_output(
     ["dpkg-query", "-W", "-f=${Version}", "zlib1g"], text=True

@@ -9,8 +9,7 @@ fi
 
 soj_runner_user="$(id -un)"
 [[ $soj_runner_user =~ ^[a-z_][a-z0-9_-]*$ ]]
-sudo apt-get update
-sudo apt-get install --yes dbus-user-session
+bash "$(dirname "$0")/install_ubuntu_package.sh" dbus-user-session
 # Delegateは既存serviceへset-propertyできないため、runtime drop-inから読み込ませる。
 sudo mkdir -p /run/systemd/system/user@1001.service.d
 printf '[Service]\nDelegate=cpu cpuset io memory pids\n' \
