@@ -1,0 +1,62 @@
+schema_version: 3
+id: STANDARD-00000088
+category: STANDARD
+title:
+  ja: リクエスト曲の再生位置を探す
+  en: Find Requested Songs in a Playlist
+statement:
+  ja: |
+    input.txt にはラジオで流れた曲のタイトルが再生順に1行ずつ記録されています。
+    リクエストされた曲が何曲目に流れたか、1から数えた曲順を再生順に1行ずつ出力してください。
+    大文字と小文字、空白、記号を含めてタイトル全体が一致する曲が対象です。
+    同じ曲が何度も流れたらその都度出力します。同じ曲へのリクエストが複数あっても、1回の再生につき出力は1行です。
+
+    リクエスト一覧 requests.txt の内容は次のとおりです。
+    Blue Sky
+    A.B
+    Blue Sky
+    Echo
+  en: |
+    Each line of input.txt is the title of a song played on the radio, in playback order.
+    Print the 1-based positions of all requested songs in playback order, one position per line.
+    Match the entire title exactly, including case, spaces and punctuation.
+    Report every play of a requested song, but report each play only once even if the song was requested multiple times.
+
+    The request list in requests.txt is:
+    Blue Sky
+    A.B
+    Blue Sky
+    Echo
+reference_solution: |-
+  grep -nFxf requests.txt input.txt | cut -d: -f1
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      A.B
+      Blue Sky Live
+      AxB
+      Blue Sky
+      blue sky
+      Echo
+      Echo
+      Blue  Sky
+      Echoes
+      A.B
+  - path: requests.txt
+    content: |
+      Blue Sky
+      A.B
+      Blue Sky
+      Echo
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    1
+    4
+    6
+    7
+    10
