@@ -1223,6 +1223,7 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 | [PRACTICE-tac-01](#note-practice-tac-01) | tac 1 |
 | [PRACTICE-tee-01](#note-practice-tee-01) | tee 1 |
 | [PRACTICE-test-01](#note-practice-test-01) | test 1 |
+| [PRACTICE-tr-01](#note-practice-tr-01) | tr 1 |
 | [PRACTICE-truncate-01](#note-practice-truncate-01) | truncate 1 |
 | [PRACTICE-umask-01](#note-practice-umask-01) | umask 1 |
 | [PRACTICE-unexpand-01](#note-practice-unexpand-01) | unexpand 1 |
@@ -2179,6 +2180,15 @@ backend・runner・browserは現行ソースでbuildし、frontendはソース�
 
 空ファイルを作り、test -e と -s の終了状態で欠落・空・データありに分ける初級後半の練習。別解ではstatの成否とサイズを使う。
 空白だけのファイルは2バイト。パス内のスペースと入力順・重複を保つ。stat 1 のサイズ表示に、存在しないパスの判定が加わる。
+
+<a id="note-practice-tr-01"></a>
+
+### PRACTICE-tr-01：tr 1
+
+[問題データ](../problems/v3/PRACTICE-tr-01.yaml)
+
+初級。通常48では同じ文字の連続回数を数えた。今回は異なる区切りを同じ文字に変換してから、tr の -s でハイフンだけを1個に縮める。別解は sed の文字クラスで区切りの連続をまとめて置換する。
+行頭・行末や区切りだけの行にも同じ規則を使う。連続する英字・数字・ピリオド、空行、変換後に同じになる2行は残す。
 
 <a id="note-practice-truncate-01"></a>
 
