@@ -25,6 +25,7 @@ pytestmark = SOLUTION_MARKS
         # KEV対象Brotliでも、scanner metadataに左右されず実sandboxの修正版を要求する。
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libbrotli1)\" ge '1.1.0-2ubuntu0.1'",
         # UbuntuのバックポートをDebian形式の版で比較する。
+        "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' perl-base)\" ge '5.38.2-3.2ubuntu0.9'",
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libexpat1)\" ge '2.6.1-2ubuntu0.9'",
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libicu74)\" ge '74.2-1ubuntu3.3'",
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libopenjp2-7)\" ge '2.5.0-2ubuntu0.6'",

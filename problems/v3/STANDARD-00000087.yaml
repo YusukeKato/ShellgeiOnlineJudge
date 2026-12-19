@@ -1,0 +1,44 @@
+schema_version: 3
+id: STANDARD-00000087
+category: STANDARD
+title:
+  ja: 最後の起動後のログを取り出す
+  en: Extract the Log After the Last Boot
+statement:
+  ja: |
+    input.txt は古い順に記録された機器のログです。起動するたびに BOOT だけの行が記録されます。
+    最後の起動を示す行の次からファイルの末尾までを、空行やスペースも含めて元の順に出力してください。
+    起動を示す行は少なくとも1つあります。最後の行が起動を示す場合は何も出力しません。
+  en: |
+    input.txt contains a device log in chronological order. Each boot is marked by a line containing only BOOT.
+    Print everything after the last such line in the original order, preserving blank lines and spaces.
+    There is at least one boot marker. If the file ends with a boot marker, print nothing.
+reference_solution: |-
+  tac input.txt | sed '/^BOOT$/Q' | tac
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      BOOT
+      link up
+      BOOT
+      shutdown
+      BOOT
+      link up
+      BOOT complete
+
+        port  2
+      REBOOT
+      link up
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    link up
+    BOOT complete
+
+      port  2
+    REBOOT
+    link up

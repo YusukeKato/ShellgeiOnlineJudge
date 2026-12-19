@@ -1,0 +1,42 @@
+schema_version: 3
+id: PRACTICE-tr-01
+category: PRACTICE
+title:
+  ja: tr 1
+  en: tr 1
+statement:
+  ja: |
+    練習：tr
+
+    input.txt にラベルが1行ずつ書かれています。tr を使って、ラベルの区切りをそろえてください。
+    半角スペース、アンダースコア（_）、ハイフン（-）が1個以上続く部分を、種類が混ざっていてもハイフン1個に置き換えてください。
+    行頭と行末も同じ規則を適用し、ほかの文字と改行はそのまま残してください。
+  en: |
+    Practice: tr
+
+    Each line of input.txt contains a label. Use tr to standardize the separators.
+    Replace each run of one or more spaces, underscores (_), or hyphens (-) with a single hyphen, even when mixed.
+    Apply the same rule at the start and end of each line. Keep all other characters and line breaks unchanged.
+reference_solution: tr -s ' _-' '-' < input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      Room__A
+      Hall -_  22
+      --VIP__zone-
+      A..B
+      Box  01
+      Box_01
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    Room-A
+    Hall-22
+    -VIP-zone-
+    A..B
+    Box-01
+    Box-01

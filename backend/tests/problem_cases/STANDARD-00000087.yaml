@@ -1,0 +1,6 @@
+cases:
+- alternative: |-
+    awk '/^BOOT$/{s=""; next} {s=s $0 ORS} END{printf "%s",s}' input.txt
+  mistake: tac input.txt | sed '/BOOT/Q' | tac
+  setup: printf 'BOOT\nold\nBOOT\n' > input.txt
+  expected: ''

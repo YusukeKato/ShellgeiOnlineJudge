@@ -1,0 +1,8 @@
+cases:
+- alternative: sed -E 's/[ _-]+/-/g' input.txt
+  mistake: tr ' _-' '-' < input.txt
+  setup: printf '_ -_\n\nA-B__C  D\n' > input.txt
+  expected: |
+    -
+
+    A-B-C-D

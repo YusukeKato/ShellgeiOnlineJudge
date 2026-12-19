@@ -99,6 +99,7 @@
 | [STANDARD-00000084](#note-standard-00000084) | 消去キーのある入力を復元する |
 | [STANDARD-00000085](#note-standard-00000085) | 到着予定を協定世界時にそろえる |
 | [STANDARD-00000086](#note-standard-00000086) | 圧縮された伝言を読む |
+| [STANDARD-00000087](#note-standard-00000087) | 最後の起動後のログを取り出す |
 
 <details>
 <summary>通常 3 〜 通常 13 の設計記録</summary>
@@ -1113,7 +1114,7 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 </details>
 
 <details>
-<summary>通常 84 〜 86 の設計記録</summary>
+<summary>通常 84 〜 87 の設計記録</summary>
 
 <a id="note-standard-00000084"></a>
 
@@ -1138,6 +1139,15 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 [問題データ](../problems/v3/STANDARD-00000086.yaml)
 
 中級。練習 base64 1 と異なり、復号して得るのは圧縮データ。作成時と逆の順に処理し、バイナリをパイプで gzip に渡す。別解は basenc と zcat。原文を先に決め、圧縮・符号化して入力を作成した。符号の折り返しと本文の改行、空行、連続空白、重複行、末尾のパディングの有無を区別する。
+
+<a id="note-standard-00000087"></a>
+
+### STANDARD-00000087：最後の起動後のログを取り出す
+
+[問題データ](../problems/v3/STANDARD-00000087.yaml)
+
+中級。通常55では対になる印で全区間を取り出した。今回は末尾から見て最初の起動記録が唯一の境界になる。tac で逆順に読み、GNU sed の Q で印を出力せずに終了し、再び tac で時系列に戻す。別解は awk で起動ごとに記録をリセットする。
+最後の起動後に残したい6行を先に決め、過去のログを前置した。部分一致する行、空行、字下げ、重複行を残し、末尾で起動した場合は出力が空になることを確認する。
 
 </details>
 
@@ -1213,6 +1223,7 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 | [PRACTICE-tac-01](#note-practice-tac-01) | tac 1 |
 | [PRACTICE-tee-01](#note-practice-tee-01) | tee 1 |
 | [PRACTICE-test-01](#note-practice-test-01) | test 1 |
+| [PRACTICE-tr-01](#note-practice-tr-01) | tr 1 |
 | [PRACTICE-truncate-01](#note-practice-truncate-01) | truncate 1 |
 | [PRACTICE-umask-01](#note-practice-umask-01) | umask 1 |
 | [PRACTICE-unexpand-01](#note-practice-unexpand-01) | unexpand 1 |
@@ -2169,6 +2180,15 @@ backend・runner・browserは現行ソースでbuildし、frontendはソース�
 
 空ファイルを作り、test -e と -s の終了状態で欠落・空・データありに分ける初級後半の練習。別解ではstatの成否とサイズを使う。
 空白だけのファイルは2バイト。パス内のスペースと入力順・重複を保つ。stat 1 のサイズ表示に、存在しないパスの判定が加わる。
+
+<a id="note-practice-tr-01"></a>
+
+### PRACTICE-tr-01：tr 1
+
+[問題データ](../problems/v3/PRACTICE-tr-01.yaml)
+
+初級。通常48では同じ文字の連続回数を数えた。今回は異なる区切りを同じ文字に変換してから、tr の -s でハイフンだけを1個に縮める。別解は sed の文字クラスで区切りの連続をまとめて置換する。
+行頭・行末や区切りだけの行にも同じ規則を使う。連続する英字・数字・ピリオド、空行、変換後に同じになる2行は残す。
 
 <a id="note-practice-truncate-01"></a>
 

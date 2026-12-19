@@ -55,7 +55,7 @@ COPY ci/prepare_apt.sh /tmp/soj-prepare-apt.sh
 RUN sh /tmp/soj-prepare-apt.sh ubuntu /tmp/soj-apt-ca.pem \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-       bash coreutils gawk grep sed findutils bc rs tar \
+       bash coreutils gawk grep sed findutils bc rs tar perl-base=5.38.2-3.2ubuntu0.9 \
        libc6=2.39-0ubuntu8.13 libc-bin=2.39-0ubuntu8.13 locales=2.39-0ubuntu8.13 \
        libssl3t64=3.0.13-0ubuntu3.18 libtiff6=4.5.1+git230720-4ubuntu2.7 util-linux=2.39.3-9ubuntu6.7 \
        libicu74=74.2-1ubuntu3.3 libopenjp2-7=2.5.0-2ubuntu0.6 libzstd1=1.5.5+dfsg2-2ubuntu0.1 \
