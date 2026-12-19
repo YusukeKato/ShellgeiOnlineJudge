@@ -17,9 +17,9 @@ IMAGES = {
 
 # 修正版の下限は、ビルドに使う固定値を誤って下げても検出できるよう独立させる。
 COMMON = (
-    "busybox>=1.37.0-r34",
-    "busybox-binsh>=1.37.0-r34",
-    "ssl_client>=1.37.0-r34",
+    "busybox>=1.37.0-r35",
+    "busybox-binsh>=1.37.0-r35",
+    "ssl_client>=1.37.0-r35",
     "libcrypto3>=3.5.10-r0",
     "libssl3>=3.5.10-r0",
     "musl>=1.2.6-r3",
