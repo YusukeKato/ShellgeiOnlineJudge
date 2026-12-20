@@ -1,0 +1,58 @@
+schema_version: 3
+id: PRACTICE-tail-01
+category: PRACTICE
+title:
+  ja: tail 1
+  en: tail 1
+statement:
+  ja: |
+    練習：tail
+
+    3か所の観測所が、それぞれのファイルに気温を古い順に記録しています。
+    tail を使って、input.txt、west.txt、east.txt の順に、各ファイルの最後の1行だけをそのまま出力してください。
+    ファイル名の見出しや区切りの空行は不要です。空のファイルは飛ばしてください。
+
+    west.txt の内容
+    09:00 12
+    10:00 15
+
+    east.txt の内容
+    08:30 11
+  en: |
+    Practice: tail
+
+    Three weather stations record temperatures in separate files, oldest first.
+    Use tail to print only the last line of each file unchanged, in this order: input.txt, west.txt, east.txt.
+    Do not add file headers or blank lines between results. Skip empty files.
+
+    Contents of west.txt
+    09:00 12
+    10:00 15
+
+    Contents of east.txt
+    08:30 11
+reference_solution: tail -q -n 1 input.txt west.txt east.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      08:00 10
+      09:00 13
+      10:00 14
+      11:00 12
+  - path: west.txt
+    content: |
+      09:00 12
+      10:00 15
+  - path: east.txt
+    content: |
+      08:30 11
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    11:00 12
+    10:00 15
+    08:30 11
