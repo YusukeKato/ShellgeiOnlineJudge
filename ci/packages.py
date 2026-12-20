@@ -30,7 +30,7 @@ COMMON = (
     "libxslt>=1.1.43-r4",
 )
 ALPINE_MINIMUM = {
-    "db": (*COMMON, "krb5-libs>=1.22.4-r0"),
+    "db": (*COMMON, "krb5-libs>=1.22.5-r0"),
     "frontend": (
         *COMMON,
         "libexpat>=2.11.0-r0",

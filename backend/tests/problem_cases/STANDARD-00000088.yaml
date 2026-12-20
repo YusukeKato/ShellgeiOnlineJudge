@@ -1,0 +1,6 @@
+cases:
+- alternative: awk 'NR==FNR{wanted[$0]=1; next} $0 in wanted{print FNR}' requests.txt input.txt
+  mistake: |-
+    grep -nxf requests.txt input.txt | cut -d: -f1
+  setup: printf 'AxB\nEchoes\n' > input.txt
+  expected: ''
