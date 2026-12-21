@@ -1232,6 +1232,7 @@ A.B は1・10曲目、Blue Sky は4曲目、Echo は6・7曲目と手で確認�
 | [PRACTICE-split-01](#note-practice-split-01) | split 1 |
 | [PRACTICE-stat-01](#note-practice-stat-01) | stat 1 |
 | [PRACTICE-tac-01](#note-practice-tac-01) | tac 1 |
+| [PRACTICE-tail-01](#note-practice-tail-01) | tail 1 |
 | [PRACTICE-tee-01](#note-practice-tee-01) | tee 1 |
 | [PRACTICE-test-01](#note-practice-test-01) | test 1 |
 | [PRACTICE-tr-01](#note-practice-tr-01) | tr 1 |
@@ -2161,6 +2162,16 @@ backend・runner・browserは現行ソースでbuildし、frontendはソース�
 [非Docker検査](../backend/tests/test_tac_problem.py)で独立期待値・公開DTO・policy・白JPEG、
 [実sandbox検査](../backend/tests/integration/test_problem_tac_solutions.py)で参照解・別解・5誤答・6境界条件を確認する。
 全問題回帰と日英大小画面は[作成ガイド](problem-authoring.md#作成・検証の進め方)に従う。
+
+<a id="note-practice-tail-01"></a>
+
+### PRACTICE-tail-01：tail 1
+
+[問題データ](../problems/v3/PRACTICE-tail-01.yaml)
+
+初級。通常53では混在する機器の記録を選別した。ここでは観測所別にファイルが分かれているので、時刻を比較せず各末尾を読めばよい。
+tail の -n 1 はファイルごとに働き、-q で見出しを消せる。別解は GNU awk の ENDFILE で最後の行を出力する。
+4・2・1行目の値を手で拾い、ファイル名順や時刻の昇順と異なる順序にした。境界例は空の観測所を飛ばし、同じ記録が両隣にあれば両方残す。
 
 <a id="note-practice-tee-01"></a>
 

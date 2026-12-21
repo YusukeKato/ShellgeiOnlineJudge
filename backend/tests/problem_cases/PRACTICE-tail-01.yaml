@@ -1,0 +1,8 @@
+cases:
+- alternative: awk '{last=$0} ENDFILE{if(FNR) print last}' input.txt west.txt east.txt
+  mistake: tail -n 1 input.txt west.txt east.txt
+  setup: |-
+    printf '07:00 0\n' > input.txt; : > west.txt; printf '06:00 -1\n07:00 0\n' > east.txt
+  expected: |
+    07:00 0
+    07:00 0
