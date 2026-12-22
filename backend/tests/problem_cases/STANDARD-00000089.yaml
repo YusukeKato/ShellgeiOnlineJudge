@@ -1,0 +1,10 @@
+cases:
+- alternative: |-
+    awk '{gsub(/ /,"."); while(p=index($0,"\t")) $0=substr($0,1,p-1) substr("....",1,4-(p-1)%4) substr($0,p+1); print substr($0,5,8)}' input.txt
+  mistake: |-
+    sed 's/\t/    /g' input.txt | cut -c 5-12 | tr ' ' .
+  setup: |-
+    printf '   xxxxx\t\nxxxxxxxxxxxx\n' > input.txt
+  expected: |
+    xxxx....
+    xxxxxxxx
