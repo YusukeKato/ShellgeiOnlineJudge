@@ -1,0 +1,38 @@
+schema_version: 3
+id: STANDARD-00000089
+category: STANDARD
+title:
+  ja: リズム譜の一部を切り出す
+  en: Extract Eight Beats from a Rhythm Chart
+statement:
+  ja: |
+    input.txt の各行は、打楽器1種類のリズム譜です。左端を1拍目として、各行の5拍目から12拍目までを、音を鳴らす拍は x、休む拍は . で表し、元の行順で出力してください。
+
+    小文字の x は音を1拍、半角スペースは休みを1拍表します。
+    タブは次の4拍のまとまりの先頭（5拍目、9拍目、13拍目、…）まで休むことを表します。
+    例えば、行頭の x の直後にタブがあれば3拍休み、xxxx の直後なら4拍休みます。
+    各行には少なくとも12拍あります。入力欄ではタブの表示幅が異なることがあるので、input.txt のタブを上の規則で数えてください。
+  en: |
+    Each line of input.txt is a rhythm chart for one percussion instrument. Number the beats from 1 at the left. Print beats 5 through 12 inclusive for each instrument in input order, using x for a hit and . for a rest.
+
+    A lowercase x is one hit and a space is one beat of rest.
+    A tab fills the remaining beats with rests up to the start of the next group of four (beat 5, 9, 13, and so on).
+    For example, a tab after an initial x adds three rests, while a tab after an initial xxxx adds four.
+    Each line contains at least 12 beats. The input preview may display tabs at a different width. Count tabs in input.txt using the rule above.
+reference_solution: |-
+  expand -t 4 input.txt | cut -c 5-12 | tr ' ' .
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: "x\tx x\tx  xx\nxxxx\txxxx\n\t\tx x x\n  x xxx   xx\nx\t\t\tx\n"
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    x.x.x..x
+    ....xxxx
+    ....x.x.
+    xxx...xx
+    ........
