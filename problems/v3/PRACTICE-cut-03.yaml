@@ -1,0 +1,44 @@
+schema_version: 3
+id: PRACTICE-cut-03
+category: PRACTICE
+title:
+  ja: cut 3
+  en: cut 3
+statement:
+  ja: |
+    練習：cut
+
+    input.txt はレコードの曲目表です。曲の行は「曲番号:曲名」の形式で、面の見出しにはコロンがありません。
+    cut を使って見出しを飛ばし、各行の最初のコロンより後ろを曲名として1行ずつ出力してください。
+    曲名に含まれるコロンや空白はそのまま残し、曲順と重複を保ってください。
+  en: |
+    Practice: cut
+
+    input.txt lists the tracks on a record. Each track line has the form number:title. Side headings contain no colon.
+    Use cut to skip the headings and print everything after the first colon on each track line, one title per line.
+    Keep colons and spaces in titles, and preserve track order and duplicates.
+reference_solution: cut -s -d ':' -f 2- input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      Side A
+      01:Dawn
+      02:Suite: Part I
+      03:Last Train
+      Side B
+      01:Suite: Part II
+      02:At 10:30
+      03:Dawn
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    Dawn
+    Suite: Part I
+    Last Train
+    Suite: Part II
+    At 10:30
+    Dawn

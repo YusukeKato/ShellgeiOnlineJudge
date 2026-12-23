@@ -1,0 +1,8 @@
+cases:
+- alternative: sed -n 's/^[^:]*://p' input.txt
+  mistake: cut -d ':' -f 2- input.txt
+  setup: |-
+    printf 'Side A\nSide B\n1:A::B\n2:Finale:\n' > input.txt
+  expected: |
+    A::B
+    Finale:
