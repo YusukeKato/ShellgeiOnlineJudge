@@ -1,0 +1,34 @@
+schema_version: 3
+id: PRACTICE-head-01
+category: PRACTICE
+title:
+  ja: head 1
+  en: head 1
+statement:
+  ja: |
+    練習：head
+
+    input.txt には、連絡文の末尾に4桁の管理番号が区切りなしで付いています。
+    管理番号は半角数字4バイトで、その後に改行はありません。
+    head を使って末尾の4バイトだけを除き、本文の改行や数字はそのまま出力してください。
+  en: |
+    Practice: head
+
+    In input.txt, a four-digit tracking number is appended directly to a message.
+    The number consists of four ASCII bytes with no newline after it.
+    Use head to remove only the last four bytes. Preserve all line breaks and digits in the message.
+reference_solution: head -c -4 input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |-
+      Train 2048
+      Platform 120073
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |-
+    Train 2048
+    Platform 12

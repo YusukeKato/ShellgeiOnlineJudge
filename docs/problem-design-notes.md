@@ -1228,6 +1228,7 @@ od でバイト順を指定し、tr で桁揃えの空白を除く。別解は�
 | [PRACTICE-grep-03](#note-practice-grep-03) | grep 3 |
 | [PRACTICE-grep-04](#note-practice-grep-04) | grep 4 |
 | [PRACTICE-grep-05](#note-practice-grep-05) | grep 5 |
+| [PRACTICE-head-01](#note-practice-head-01) | head 1 |
 | [PRACTICE-join-01](#note-practice-join-01) | join 1 |
 | [PRACTICE-ln-01](#note-practice-ln-01) | ln 1 |
 | [PRACTICE-nl-01](#note-practice-nl-01) | nl 1 |
@@ -1762,6 +1763,16 @@ backend・runner・browserは現行ソースでbuildし、frontendはソース�
 [問題データ](../problems/v3/PRACTICE-grep-05.yaml)
 
 grep 1から複数の固定文字列による行全体の照合へ進む。候補の重複と実際の再放送を区別し、記号を正規表現として解釈すると誤る例を含む。
+
+<a id="note-practice-head-01"></a>
+
+### PRACTICE-head-01：head 1
+
+[問題データ](../problems/v3/PRACTICE-head-01.yaml)
+
+初級。通常70の長さ指定と異なり、本文の長さが不明でも head の負のバイト数で末尾だけを除く。
+別解は sed で最終行の末尾4文字を消す。元のホーム番号12に管理番号0073を付け、先頭行の2048も残ることを確認する。
+本文が1バイトで番号が0000の場合も試す。
 
 <a id="note-practice-join-01"></a>
 

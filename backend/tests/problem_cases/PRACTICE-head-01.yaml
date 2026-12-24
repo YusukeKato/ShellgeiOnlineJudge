@@ -1,0 +1,6 @@
+cases:
+- alternative: sed '$s/....$//' input.txt
+  mistake: head -n -1 input.txt
+  setup: |-
+    printf 'A0000' > input.txt
+  expected: A
