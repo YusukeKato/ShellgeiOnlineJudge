@@ -1198,6 +1198,7 @@ expand で4拍ごとの位置を復元し、cut で中央の8拍を抜き、tr �
 | [PRACTICE-csplit-01](#note-practice-csplit-01) | csplit 1 |
 | [PRACTICE-cut-01](#note-practice-cut-01) | cut 1 |
 | [PRACTICE-cut-02](#note-practice-cut-02) | cut 2 |
+| [PRACTICE-cut-03](#note-practice-cut-03) | cut 3 |
 | [PRACTICE-date-01](#note-practice-date-01) | date 1 |
 | [PRACTICE-diff-01](#note-practice-diff-01) | diff 1 |
 | [PRACTICE-dirname-01](#note-practice-dirname-01) | dirname 1 |
@@ -1387,7 +1388,7 @@ HTTPS切断自体の原因は未確定。起動待ちの例外処理と期限・
 </details>
 
 <details>
-<summary>cat-01 〜 cut-02 の設計記録</summary>
+<summary>cat-01 〜 cut-03 の設計記録</summary>
 
 <a id="note-practice-cat-01"></a>
 
@@ -1524,6 +1525,15 @@ request間の本文・権限分離を確認する。
 - [問題データ](../problems/v3/PRACTICE-cut-02.yaml) は列数が一定でない商品一覧。社内メモだけを取り除く。
 - 初級。cut 1 の固定文字位置から、区切り文字とフィールド番号へ進む。除外する列を `--complement` で指定し、別解では `-f1,3-` で残す範囲を選ぶ。
 - 商品コードと属性をメモ抜きでつなぎ、想定出力を独立に確認。空のメモ、途中や末尾の空欄、削除後に重複する行を使い、列の決め打ちや空欄の圧縮を区別する。
+
+<a id="note-practice-cut-03"></a>
+
+### PRACTICE-cut-03：cut 3
+
+[問題データ](../problems/v3/PRACTICE-cut-03.yaml)
+
+初級。cut 2 から進み、曲目表に混ざる見出しを `-s` で除き、`-f 2-` で曲名内のコロンを残す。
+別解は sed で最初のコロンまでを消せた行だけ出力する。両面各3曲を手で照合し、再録曲、時刻、連続・末尾のコロンも検査する。
 
 </details>
 
