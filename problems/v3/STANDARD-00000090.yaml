@@ -1,0 +1,38 @@
+schema_version: 3
+id: STANDARD-00000090
+category: STANDARD
+title:
+  ja: センサーの記録を読み取る
+  en: Read the Sensor Log
+statement:
+  ja: |
+    input.txt には、センサーの記録全体を Base64 で符号化した文字列が1行あります。
+    復号したデータを先頭から2バイトずつ区切ると、それぞれが1回分の測定値です。
+    各組の最初のバイトを上位、次のバイトを下位とする符号なし16ビット整数として読み取ってください。
+    例えば、16進数で 01 02 の組は 1 × 256 + 2 = 258 です。
+    測定値を記録順に、先頭に余分なゼロを付けずに10進数で1行に1つずつ出力してください。同じ値が続いても省略しないでください。
+  en: |
+    input.txt contains one line encoding an entire sensor log in Base64.
+    Read the decoded bytes in pairs from the start. Each pair is one unsigned 16-bit reading, most significant byte first.
+    For example, the hexadecimal bytes 01 02 represent 1 × 256 + 2 = 258.
+    Print each reading in decimal on its own line without leading zeros. Preserve the original order and repeated readings.
+reference_solution: |-
+  base64 -d input.txt | od -An -v -tu2 -w2 --endian=big | tr -d ' '
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      AAAA/wEAAQAKDYAA//8=
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    0
+    255
+    256
+    256
+    2573
+    32768
+    65535
