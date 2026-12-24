@@ -102,6 +102,7 @@
 | [STANDARD-00000087](#note-standard-00000087) | 最後の起動後のログを取り出す |
 | [STANDARD-00000088](#note-standard-00000088) | リクエスト曲の再生位置を探す |
 | [STANDARD-00000089](#note-standard-00000089) | リズム譜の一部を切り出す |
+| [STANDARD-00000090](#note-standard-00000090) | センサーの記録を読み取る |
 
 <details>
 <summary>通常 3 〜 通常 13 の設計記録</summary>
@@ -1116,7 +1117,7 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 </details>
 
 <details>
-<summary>通常 84 〜 89 の設計記録</summary>
+<summary>通常 84 〜 90 の設計記録</summary>
 
 <a id="note-standard-00000084"></a>
 
@@ -1171,6 +1172,17 @@ A.B は1・10曲目、Blue Sky は4曲目、Echo は6・7曲目と手で確認�
 expand で4拍ごとの位置を復元し、cut で中央の8拍を抜き、tr で休みを可視化する。別解は awk で現在位置から休みの長さを計算する。
 各楽器の打点を拍番号で書き出して照合する。連続タブ、4拍目直後のタブ、区間外の13拍目、全休符と全打音を区別する。
 
+<a id="note-standard-00000090"></a>
+
+### STANDARD-00000090：センサーの記録を読み取る
+
+[問題データ](../problems/v3/STANDARD-00000090.yaml)
+
+中級。base64 1 と od 1 を組み合わせ、復号後のバイト列を上位から2バイト単位で読む。
+od でバイト順を指定し、tr で桁揃えの空白を除く。別解は各バイトを十進表示して awk で合成する。
+0、255、256 の連続、改行に見える 0A 0D、32768、65535 を元の数値から符号化して照合する。
+追加例では 00 01 と 01 00 を交互に置き、パディングのない入力も確認する。
+
 </details>
 
 ## PRACTICE
@@ -1216,6 +1228,7 @@ expand で4拍ごとの位置を復元し、cut で中央の8拍を抜き、tr �
 | [PRACTICE-grep-03](#note-practice-grep-03) | grep 3 |
 | [PRACTICE-grep-04](#note-practice-grep-04) | grep 4 |
 | [PRACTICE-grep-05](#note-practice-grep-05) | grep 5 |
+| [PRACTICE-head-01](#note-practice-head-01) | head 1 |
 | [PRACTICE-join-01](#note-practice-join-01) | join 1 |
 | [PRACTICE-ln-01](#note-practice-ln-01) | ln 1 |
 | [PRACTICE-nl-01](#note-practice-nl-01) | nl 1 |
@@ -1750,6 +1763,16 @@ backend・runner・browserは現行ソースでbuildし、frontendはソース�
 [問題データ](../problems/v3/PRACTICE-grep-05.yaml)
 
 grep 1から複数の固定文字列による行全体の照合へ進む。候補の重複と実際の再放送を区別し、記号を正規表現として解釈すると誤る例を含む。
+
+<a id="note-practice-head-01"></a>
+
+### PRACTICE-head-01：head 1
+
+[問題データ](../problems/v3/PRACTICE-head-01.yaml)
+
+初級。通常70の長さ指定と異なり、本文の長さが不明でも head の負のバイト数で末尾だけを除く。
+別解は sed で最終行の末尾4文字を消す。元のホーム番号12に管理番号0073を付け、先頭行の2048も残ることを確認する。
+本文が1バイトで番号が0000の場合も試す。
 
 <a id="note-practice-join-01"></a>
 

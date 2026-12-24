@@ -1,0 +1,11 @@
+cases:
+- alternative: |-
+    base64 -d input.txt | od -An -v -tu1 -w2 | awk '{print 256*$1+$2}'
+  mistake: |-
+    base64 -d input.txt | od -An -v -tu2 -w2 --endian=little | tr -d ' '
+  setup: |-
+    printf 'AAEBAAAB\n' > input.txt
+  expected: |
+    1
+    256
+    1

@@ -20,13 +20,13 @@ pytestmark = SOLUTION_MARKS
         # scannerの修正状態とは別に、同じglibc sourceの実packageをすべて修正下限で検査する。
         "set -e; for package in libc6 libc-bin locales; do "
         "version=$(dpkg-query -W -f='${Version}' \"$package\"); "
-        'dpkg --compare-versions "$version" ge 2.39-0ubuntu8.13; done; '
+        'dpkg --compare-versions "$version" ge 2.39-0ubuntu8.14; done; '
         "locale -a | grep -Fxi ja_JP.utf8",
         # KEV対象Brotliでも、scanner metadataに左右されず実sandboxの修正版を要求する。
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libbrotli1)\" ge '1.1.0-2ubuntu0.1'",
         # UbuntuのバックポートをDebian形式の版で比較する。
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' perl-base)\" ge '5.38.2-3.2ubuntu0.9'",
-        "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libexpat1)\" ge '2.6.1-2ubuntu0.9'",
+        "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libexpat1)\" ge '2.6.1-2ubuntu0.10'",
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libicu74)\" ge '74.2-1ubuntu3.3'",
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libopenjp2-7)\" ge '2.5.0-2ubuntu0.6'",
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' libzstd1)\" ge '1.5.5+dfsg2-2ubuntu0.1'",

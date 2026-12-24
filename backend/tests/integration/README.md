@@ -65,7 +65,7 @@ DDL・migration表更新・採番変更・role昇格の拒否、権限の後付�
 - cgroup v2によるCPU・メモリ・PID制限が実際に反映されていること
 - 独自Ubuntu imageの必要コマンド、sudo・Go等の不在、setuid/setgidの除去、loopbackのみのnetwork、
   ImageMagickの未収録、textimg単体での日本語・ANSI色のJPEG/GIF出力、
-  glibc各packageの実修正下限と日本語locale、ShellGeiDataの追加directoryとrevision記録（`test_sandbox_tools.py`）
+  glibc 3パッケージの[修正下限](https://ubuntu.com/security/notices/USN-9923-1)と日本語locale、ShellGeiDataの追加directoryとrevision記録（`test_sandbox_tools.py`）
 - 基本的なDocker隔離設定
 - sandbox imageの`VOLUME`宣言がなく、実containerに予期しないmountがないこと
 - 動的sandboxのlogging driverが`none`であること
