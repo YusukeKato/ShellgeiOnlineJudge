@@ -1,0 +1,8 @@
+cases:
+- alternative: |-
+    awk 'NR%2 {printf "%s",$0; next} {for(i=length;i;i--) printf "%s",substr($0,i,1)} END{print ""}' input.txt
+  mistake: paste -sd '' input.txt
+  setup: |-
+    printf 'BGR\nYRR\n' > input.txt
+  expected: |
+    BGRRRY

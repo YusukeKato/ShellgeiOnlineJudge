@@ -1,0 +1,34 @@
+schema_version: 3
+id: STANDARD-00000091
+category: STANDARD
+title:
+  ja: 織り機に通す色の順番
+  en: Color Order for a Loom
+statement:
+  ja: |
+    input.txt は織り機で作る模様の図案です。各行の長さは同じで、英大文字1文字が1マスの色を表します。
+    織り機は左上から右へ進み、行の端に着くと真下のマスに移って、反対向きに進みます。
+    上から奇数行目は左から右へ、偶数行目は右から左へ読み、通った順にすべての色を区切りなしで1行に出力してください。
+  en: |
+    input.txt contains a pattern for a loom. All rows have the same width. Each uppercase English letter represents the color of one cell.
+    The loom starts at the top left and moves right. At the end of each row, it moves down one cell and reverses direction.
+    Read odd-numbered rows from left to right and even-numbered rows from right to left, counting from 1 at the top.
+    Print all the colors in traversal order on one line without separators.
+reference_solution: |-
+  paste input.txt <(rev input.txt) | awk '{printf "%s", (NR%2 ? $1 : $2)} END{print ""}'
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      RRGYB
+      GYBBR
+      BYGRR
+      YRBGG
+      GRYBY
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    RRGYBRBBYGBYGRRGGBRYGRYBY
