@@ -1,0 +1,7 @@
+cases:
+- alternative: awk '{for(i=1;i<=length;i++) if(substr($0,i,4)=="SYNC") print n+i-1 ":SYNC"; n+=length+1}' input.txt
+  mistake: grep -b SYNC input.txt
+  setup: printf 'SY\nNC\nSYNCSYNC\n' > input.txt
+  expected: |
+    6:SYNC
+    10:SYNC

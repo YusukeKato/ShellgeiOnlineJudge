@@ -1239,6 +1239,7 @@ paste で元の行と rev で逆にした行を並べ、awk で奇偶に応じ�
 | [PRACTICE-grep-03](#note-practice-grep-03) | grep 3 |
 | [PRACTICE-grep-04](#note-practice-grep-04) | grep 4 |
 | [PRACTICE-grep-05](#note-practice-grep-05) | grep 5 |
+| [PRACTICE-grep-06](#note-practice-grep-06) | grep 6 |
 | [PRACTICE-head-01](#note-practice-head-01) | head 1 |
 | [PRACTICE-join-01](#note-practice-join-01) | join 1 |
 | [PRACTICE-ln-01](#note-practice-ln-01) | ln 1 |
@@ -1774,6 +1775,15 @@ backend・runner・browserは現行ソースでbuildし、frontendはソース�
 [問題データ](../problems/v3/PRACTICE-grep-05.yaml)
 
 grep 1から複数の固定文字列による行全体の照合へ進む。候補の重複と実際の再放送を区別し、記号を正規表現として解釈すると誤る例を含む。
+
+<a id="note-practice-grep-06"></a>
+
+### PRACTICE-grep-06：grep 6
+
+[問題データ](../problems/v3/PRACTICE-grep-06.yaml)
+
+初級。通信記録の同期マーカーを探す。通常74が行頭を索引にするのに対し、grep -bo で行の途中にある一致の先頭を読む。
+別解は awk で各行を走査して改行を含む長さを累積する。連続した一致、小文字、空行を含め、行単位の抽出や行ごとの位置のリセットを区別する。
 
 <a id="note-practice-head-01"></a>
 

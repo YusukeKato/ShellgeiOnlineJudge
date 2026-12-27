@@ -1,0 +1,32 @@
+schema_version: 3
+id: PRACTICE-grep-06
+category: PRACTICE
+title:
+  ja: grep 6
+  en: grep 6
+statement:
+  ja: |
+    input.txt は ASCII で書かれた通信記録です。大文字の同期マーカー SYNC が現れるたびに、先頭の S のバイト位置を「位置:SYNC」の形式で、出現順に1行ずつ出力してください。
+    ファイルの先頭を0とし、改行（LF）も1バイトに数えます。同じ行に複数のマーカーがあればすべて出力してください。マーカーは少なくとも1つあります。
+  en: |
+    input.txt is an ASCII communication log. For each occurrence of the uppercase marker SYNC, print the byte offset of its S in the format offset:SYNC, one match per line in file order.
+    Start at zero at the beginning of the file and count each line feed (LF) as one byte. Include every match on the same line. There is at least one marker.
+reference_solution: grep -bo SYNC input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      SYNC..SYNCSYNC
+      sync
+
+      xSYNC
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    0:SYNC
+    6:SYNC
+    10:SYNC
+    22:SYNC
