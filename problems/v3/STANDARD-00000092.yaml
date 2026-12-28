@@ -1,0 +1,36 @@
+schema_version: 3
+id: STANDARD-00000092
+category: STANDARD
+title:
+  ja: 循環バスの次の停留所
+  en: Next Stops on a Bus Loop
+statement:
+  ja: |
+    input.txt には、循環バスが1周する間に停まる停留所の名前が、走行順に1行ずつ書かれています。最後の停留所の次は、先頭の停留所です。
+    各行について「現在の停留所:次の停留所」を入力順に1行ずつ出力してください。同じ停留所を通るたびに出力し、名前に含まれる空白はそのまま残してください。
+    入力は2行以上で、停留所名にコロンは含まれません。
+  en: |
+    input.txt lists the stops on one lap of a bus route in travel order, one name per line. After the last stop, the bus returns to the first stop.
+    For each input line, print current stop:next stop on a separate line in input order. Include every visit to a repeated stop and preserve spaces in names.
+    There are at least two lines. Stop names contain no colons.
+reference_solution: paste -d ':' input.txt <(tail -n +2 input.txt; head -n 1 input.txt)
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      North Gate
+      Plaza
+      Lake
+      Plaza
+      Old Town
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    North Gate:Plaza
+    Plaza:Lake
+    Lake:Plaza
+    Plaza:Old Town
+    Old Town:North Gate

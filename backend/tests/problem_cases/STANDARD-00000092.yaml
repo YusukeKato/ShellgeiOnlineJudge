@@ -1,0 +1,7 @@
+cases:
+- alternative: awk 'NR==1 {first=$0} NR>1 {print prev ":" $0} {prev=$0} END {print prev ":" first}' input.txt
+  mistake: paste -d ':' input.txt <(tail -n +2 input.txt)
+  setup: printf 'Port\nCity Hall\n' > input.txt
+  expected: |
+    Port:City Hall
+    City Hall:Port
