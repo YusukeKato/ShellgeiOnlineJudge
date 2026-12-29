@@ -1,0 +1,34 @@
+schema_version: 3
+id: PRACTICE-sed-07
+category: PRACTICE
+title:
+  ja: sed 7
+  en: sed 7
+statement:
+  ja: |
+    input.txt は座席表です。各行には座席番号と、空席を表す OPEN または予約済みを表す BOOKED が半角スペース1つで区切って書かれています。
+    上から最初の空席だけを BOOKED に変更し、座席表全体を元の行順で出力してください。空席がなければそのまま出力してください。
+  en: |
+    input.txt is a seating chart. Each line contains a seat number, one space, and either OPEN for an available seat or BOOKED for a reserved seat.
+    Change only the first OPEN seat from the top to BOOKED. Print the entire chart in its original order. If no seats are available, print the chart unchanged.
+reference_solution: sed '0,/ OPEN$/s/ OPEN$/ BOOKED/' input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      B04 BOOKED
+      B05 OPEN
+      B06 OPEN
+      A01 BOOKED
+      A02 OPEN
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    B04 BOOKED
+    B05 BOOKED
+    B06 OPEN
+    A01 BOOKED
+    A02 OPEN

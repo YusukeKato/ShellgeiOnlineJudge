@@ -104,6 +104,7 @@
 | [STANDARD-00000089](#note-standard-00000089) | リズム譜の一部を切り出す |
 | [STANDARD-00000090](#note-standard-00000090) | センサーの記録を読み取る |
 | [STANDARD-00000091](#note-standard-00000091) | 織り機に通す色の順番 |
+| [STANDARD-00000092](#note-standard-00000092) | 循環バスの次の停留所 |
 
 <details>
 <summary>通常 3 〜 通常 13 の設計記録</summary>
@@ -1118,7 +1119,7 @@ fold 1と異なり、入力の行をまたいで表示の段を作る。横幅�
 </details>
 
 <details>
-<summary>通常 84 〜 91 の設計記録</summary>
+<summary>通常 84 〜 92 の設計記録</summary>
 
 <a id="note-standard-00000084"></a>
 
@@ -1194,6 +1195,17 @@ od でバイト順を指定し、tr で桁揃えの空白を除く。別解は�
 paste で元の行と rev で逆にした行を並べ、awk で奇偶に応じて片方を選ぶ。別解は偶数行を末尾から1文字ずつ読む。
 図案を指でたどり、折り返しの両端を含む25マスを確認する。追加例は右から左に読んで終わる2行とする。
 
+<a id="note-standard-00000092"></a>
+
+### STANDARD-00000092：循環バスの次の停留所
+
+[問題データ](../problems/v3/STANDARD-00000092.yaml)
+
+初級。通常54の隣接行の比較から、最後の次が先頭になる循環へ進む。
+tail で先頭を除き、head でその行を末尾に移した列を paste で元の列と並べる。
+別解は awk で先頭と直前の停留所を覚え、最後の区間を END で補う。
+同じ広場を二度通る路線と空白入りの名前を使い、最小の2停留所でも往復の両方を確認する。
+
 </details>
 
 ## PRACTICE
@@ -1260,6 +1272,7 @@ paste で元の行と rev で逆にした行を並べ、awk で奇偶に応じ�
 | [PRACTICE-sed-04](#note-practice-sed-04) | sed 4 |
 | [PRACTICE-sed-05](#note-practice-sed-05) | sed 5 |
 | [PRACTICE-sed-06](#note-practice-sed-06) | sed 6 |
+| [PRACTICE-sed-07](#note-practice-sed-07) | sed 7 |
 | [PRACTICE-seq-01](#note-practice-seq-01) | seq 1 |
 | [PRACTICE-sha256sum-01](#note-practice-sha256sum-01) | sha256sum 1 |
 | [PRACTICE-sort-01](#note-practice-sort-01) | sort 1 |
@@ -2089,6 +2102,16 @@ realpath 1から、起点を指定した相対パスへ進む。親、起点自�
 - 狙い・入力・既存との差：入力の名前の形を再記述せず、行末という位置へ追加する。複数桁と数字なしを含める。
 - 解法の核：sedの基礎操作。具体的なオプションと参照解答は問題データを参照。
 - 難易度：入門。
+
+<a id="note-practice-sed-07"></a>
+
+### PRACTICE-sed-07：sed 7
+
+[問題データ](../problems/v3/PRACTICE-sed-07.yaml)
+
+初級。sed 1 の全置換から、座席表全体で最初の空席だけを予約する操作へ進む。
+GNU sed の範囲を 0 から最初の一致までにすると、先頭行でも置換が止まる。別解は awk で予約済みかを覚える。
+座席番号順に並べず、空席を複数残す。先頭から空席が続く場合と満席の場合も確認する。
 
 <a id="note-practice-seq-01"></a>
 
