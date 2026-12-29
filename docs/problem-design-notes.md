@@ -1272,6 +1272,7 @@ tail で先頭を除き、head でその行を末尾に移した列を paste で
 | [PRACTICE-sed-04](#note-practice-sed-04) | sed 4 |
 | [PRACTICE-sed-05](#note-practice-sed-05) | sed 5 |
 | [PRACTICE-sed-06](#note-practice-sed-06) | sed 6 |
+| [PRACTICE-sed-07](#note-practice-sed-07) | sed 7 |
 | [PRACTICE-seq-01](#note-practice-seq-01) | seq 1 |
 | [PRACTICE-sha256sum-01](#note-practice-sha256sum-01) | sha256sum 1 |
 | [PRACTICE-sort-01](#note-practice-sort-01) | sort 1 |
@@ -2101,6 +2102,16 @@ realpath 1から、起点を指定した相対パスへ進む。親、起点自�
 - 狙い・入力・既存との差：入力の名前の形を再記述せず、行末という位置へ追加する。複数桁と数字なしを含める。
 - 解法の核：sedの基礎操作。具体的なオプションと参照解答は問題データを参照。
 - 難易度：入門。
+
+<a id="note-practice-sed-07"></a>
+
+### PRACTICE-sed-07：sed 7
+
+[問題データ](../problems/v3/PRACTICE-sed-07.yaml)
+
+初級。sed 1 の全置換から、座席表全体で最初の空席だけを予約する操作へ進む。
+GNU sed の範囲を 0 から最初の一致までにすると、先頭行でも置換が止まる。別解は awk で予約済みかを覚える。
+座席番号順に並べず、空席を複数残す。先頭から空席が続く場合と満席の場合も確認する。
 
 <a id="note-practice-seq-01"></a>
 

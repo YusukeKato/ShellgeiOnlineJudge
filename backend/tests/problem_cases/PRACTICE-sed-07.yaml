@@ -1,0 +1,13 @@
+cases:
+- alternative: awk '!used && $2=="OPEN" {$2="BOOKED"; used=1} 1' input.txt
+  mistake: sed 's/OPEN/BOOKED/' input.txt
+  setup: printf 'A01 OPEN\nA02 OPEN\n' > input.txt
+  expected: |
+    A01 BOOKED
+    A02 OPEN
+- alternative: awk '!used && $2=="OPEN" {$2="BOOKED"; used=1} 1' input.txt
+  mistake: sed '1s/OPEN/BOOKED/' input.txt
+  setup: printf 'C01 BOOKED\nC02 BOOKED\n' > input.txt
+  expected: |
+    C01 BOOKED
+    C02 BOOKED
