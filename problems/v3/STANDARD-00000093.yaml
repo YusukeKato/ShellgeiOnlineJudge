@@ -1,0 +1,37 @@
+schema_version: 3
+id: STANDARD-00000093
+category: STANDARD
+title:
+  ja: 編み図を復元する
+  en: Restore a Knitting Chart
+statement:
+  ja: |
+    input.txt の各行には、同じ色で続けて編む目数（正の整数）と色の記号（X または .）が空白で区切って書かれています。
+    上から順に、指定された目数だけ記号を繰り返してつなぎ、左から右へ6目ずつ1行に出力してください。段の途中で色が変わっても改行せず、段をまたいでも残りの目を次の段に続けます。総目数は6の倍数です。
+  en: |
+    Each line of input.txt gives a positive stitch count and a color symbol (X or .), separated by a space.
+    Repeat each symbol by its count and concatenate the results in input order. Print six stitches per line, always from left to right. A color change does not start a new row, and a run can continue onto the next row. The total stitch count is a multiple of six.
+reference_solution: perl -ane 'print $F[1] x $F[0]; END {print "\n"}' input.txt | fold -w 6
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      2 .
+      2 X
+      3 .
+      4 X
+      2 .
+      4 X
+      3 .
+      2 X
+      2 .
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    ..XX..
+    .XXXX.
+    .XXXX.
+    ..XX..

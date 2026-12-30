@@ -1,0 +1,7 @@
+cases:
+- alternative: awk '{for(i=0;i<$1;i++){printf "%s",$2; if(++n%6==0)print ""}}' input.txt
+  mistake: perl -ane 'print $F[1] x $F[0], "\n"' input.txt | fold -w 6
+  setup: printf '1 X\n10 .\n1 X\n' > input.txt
+  expected: |
+    X.....
+    .....X
