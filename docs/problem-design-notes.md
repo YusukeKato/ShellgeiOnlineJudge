@@ -1252,6 +1252,7 @@ tail で先頭を除き、head でその行を末尾に移した列を paste で
 | [PRACTICE-echo-01](#note-practice-echo-01) | echo 1 |
 | [PRACTICE-echo-02](#note-practice-echo-02) | echo 2 |
 | [PRACTICE-echo-03](#note-practice-echo-03) | echo 3 |
+| [PRACTICE-expand-01](#note-practice-expand-01) | expand 1 |
 | [PRACTICE-factor-01](#note-practice-factor-01) | factor 1 |
 | [PRACTICE-find-01](#note-practice-find-01) | find 1 |
 | [PRACTICE-find-02](#note-practice-find-02) | find 2 |
@@ -1654,6 +1655,17 @@ cmp 1のバイト比較から、前後の共通行を保つ行単位の比較へ
 - 狙い・入力・既存との差：環境変数の展開。現在実行中のプロセス名を調べる問題とは区別する。
 - 解法の核：echoの基礎操作。具体的なオプションと参照解答は問題データを参照。
 - 難易度：入門。
+
+<a id="note-practice-expand-01"></a>
+
+### PRACTICE-expand-01：expand 1
+
+[問題データ](../problems/v3/PRACTICE-expand-01.yaml)
+
+初級。時刻表の各タブを expand で次の4桁区切りまでの空白に戻す。
+unexpand 1 の行頭だけの変換と違い、行の途中でも現在の桁を使う。別解は awk で各項目の前に不足分を補う。
+路線名を1〜4文字にし、連続タブと駅名中の連続スペースを含めて一律4個の置換と区別する。
+行頭タブとタブのない行も加え、手で配置した想定出力を Python の expandtabs(4) と照合する。
 
 <a id="note-practice-factor-01"></a>
 
