@@ -1,0 +1,7 @@
+cases:
+- alternative: awk -F '\t' '{s=$1;for(i=2;i<=NF;i++)s=s substr("    ",1,4-length(s)%4) $i;print s}' input.txt
+  mistake: sed 's/\t/    /g' input.txt
+  setup: printf '\tAB\tZ\nOK\n' > input.txt
+  expected: |2
+        AB  Z
+    OK

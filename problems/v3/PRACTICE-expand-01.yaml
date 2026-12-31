@@ -1,0 +1,28 @@
+schema_version: 3
+id: PRACTICE-expand-01
+category: PRACTICE
+title:
+  ja: expand 1
+  en: expand 1
+statement:
+  ja: |
+    input.txt はタブで項目を区切った時刻表です。各行のタブを、表示位置が変わらないように半角スペースに置き換えてください。
+    タブは行頭から数えて次の4桁区切りまで進みます。例えば、行頭から3文字の直後なら1個、4文字の直後なら4個のスペースになります。タブ以外の文字と改行はそのまま残してください。
+  en: |
+    input.txt is a timetable with tab-separated fields. Replace each tab with spaces so that the fields stay in the same display positions.
+    Tab stops are every four columns from the start of each line. A tab always advances to the next stop, so it takes one space after the first three characters and four after the first four. Preserve all other characters and line breaks.
+reference_solution: expand -t 4 input.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: "A\t07:10\tOak Hill\nB12\t08:05\tLake\nC103\t09:20\tNorth  Gate\nD2\t\t\tPark\n"
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    A   07:10   Oak Hill
+    B12 08:05   Lake
+    C103    09:20   North  Gate
+    D2          Park
