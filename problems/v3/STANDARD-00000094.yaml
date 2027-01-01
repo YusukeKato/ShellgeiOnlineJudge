@@ -1,0 +1,30 @@
+schema_version: 3
+id: STANDARD-00000094
+category: STANDARD
+title:
+  ja: ファイルの相対パスを組み立てる
+  en: Build a Relative File Path
+statement:
+  ja: |
+    input.txt の先頭行はファイル名です。続く行には、そのファイルを含むフォルダーから順に、親へたどって記録したフォルダー名が1行に1つずつ並んでいます。
+    一番外側のフォルダーからファイルまでの名前を / でつなぎ、相対パスを1行で出力してください。同名のフォルダーも省略せず、名前の中の空白はそのまま残してください。フォルダー名がない場合はファイル名だけを出力してください。
+  en: |
+    The first line of input.txt is a file name. Each subsequent line names a folder, starting with the folder containing the file and moving up one level at a time.
+    Print the relative path on one line, joining the names from the outermost folder down to the file with / between them. Keep repeated folder names and preserve spaces within names. If no folders are listed, print just the file name.
+reference_solution: tac input.txt | paste -sd /
+execution:
+  stdin: ''
+  fixtures:
+  - path: input.txt
+    content: |
+      take 02.wav
+      Mix
+      Mix
+      Studio  B
+      Audio
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    Audio/Studio  B/Mix/Mix/take 02.wav
