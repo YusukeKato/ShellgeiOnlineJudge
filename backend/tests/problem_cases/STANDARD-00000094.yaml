@@ -1,0 +1,6 @@
+cases:
+- alternative: awk '{p=$0 (NR>1?"/"p:"")} END{print p}' input.txt
+  mistake: tac input.txt | sed 's|^|/|' | paste -sd ''
+  setup: printf 'notes.txt\n' > input.txt
+  expected: |
+    notes.txt
