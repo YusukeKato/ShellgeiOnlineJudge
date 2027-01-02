@@ -1278,6 +1278,7 @@ tail で先頭を除き、head でその行を末尾に移した列を paste で
 | [PRACTICE-grep-05](#note-practice-grep-05) | grep 5 |
 | [PRACTICE-grep-06](#note-practice-grep-06) | grep 6 |
 | [PRACTICE-head-01](#note-practice-head-01) | head 1 |
+| [PRACTICE-head-02](#note-practice-head-02) | head 2 |
 | [PRACTICE-join-01](#note-practice-join-01) | join 1 |
 | [PRACTICE-ln-01](#note-practice-ln-01) | ln 1 |
 | [PRACTICE-nl-01](#note-practice-nl-01) | nl 1 |
@@ -1843,6 +1844,16 @@ grep 1から複数の固定文字列による行全体の照合へ進む。候�
 初級。通常70の長さ指定と異なり、本文の長さが不明でも head の負のバイト数で末尾だけを除く。
 別解は sed で最終行の末尾4文字を消す。元のホーム番号12に管理番号0073を付け、先頭行の2048も残ることを確認する。
 本文が1バイトで番号が0000の場合も試す。
+
+<a id="note-practice-head-02"></a>
+
+### PRACTICE-head-02：head 2
+
+[問題データ](../problems/v3/PRACTICE-head-02.yaml)
+
+初級。会場ごとに冒頭の2組を紹介する。head 1 の末尾バイト除外と異なり、複数ファイルに個別に行数制限をかけ、-q で見出しを消す。
+通常72の見出し検索と違い、出演順だけで選ぶ。別解は awk の FNR で各ファイルの行番号を調べる。
+会場は辞書順と変え、各会場から2・1・2組を手で選んで照合した。追加例は2・0・1組で、同じ出演者の再登場も残す。
 
 <a id="note-practice-join-01"></a>
 

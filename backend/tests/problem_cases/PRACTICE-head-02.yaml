@@ -1,0 +1,8 @@
+cases:
+- alternative: awk 'FNR<=2' west.txt east.txt hall.txt
+  mistake: head -n 2 west.txt east.txt hall.txt
+  setup: printf 'One\nTwo\n' > west.txt; true > east.txt; printf 'Two\n' > hall.txt
+  expected: |
+    One
+    Two
+    Two
