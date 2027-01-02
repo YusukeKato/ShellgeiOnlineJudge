@@ -1,0 +1,66 @@
+schema_version: 3
+id: PRACTICE-head-02
+category: PRACTICE
+title:
+  ja: head 2
+  en: head 2
+statement:
+  ja: |
+    3つの会場の出演表が用意されています。各ファイルには出演順に1行に1組ずつ名前が書かれています。
+    west.txt、east.txt、hall.txt の順に、各ファイルの先頭2行を出力してください。2行に満たない場合はある分だけ出力します。ファイル名や区切りの空行は加えないでください。
+
+    [west.txt]
+    Blue Train
+    Kite
+    Echo
+
+    [east.txt]
+    Maple
+
+    [hall.txt]
+    Echo
+    Silver Moon
+    Orbit
+  en: |
+    Three files list the acts at three venues in performance order, one act per line.
+    Print the first two lines of each file in this order: west.txt, east.txt, hall.txt. If a file has fewer than two lines, print only the available lines. Do not add file names or blank lines between venues.
+
+    [west.txt]
+    Blue Train
+    Kite
+    Echo
+
+    [east.txt]
+    Maple
+
+    [hall.txt]
+    Echo
+    Silver Moon
+    Orbit
+reference_solution: head -q -n 2 west.txt east.txt hall.txt
+execution:
+  stdin: ''
+  fixtures:
+  - path: west.txt
+    content: |
+      Blue Train
+      Kite
+      Echo
+  - path: east.txt
+    content: |
+      Maple
+  - path: hall.txt
+    content: |
+      Echo
+      Silver Moon
+      Orbit
+  exit_code: zero
+  stderr: must_be_empty
+judge:
+  type: text
+  expected_output: |
+    Blue Train
+    Kite
+    Maple
+    Echo
+    Silver Moon
